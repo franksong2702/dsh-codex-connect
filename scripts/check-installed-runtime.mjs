@@ -134,7 +134,7 @@ export async function checkInstalledRuntime(profilePackagePath, hostPackagePath 
     const cordis = cordisRange === undefined ? undefined
       : JSON.parse(await readFile(createRequire(hostPath).resolve('@deepseek-ai/cordis/package.json'), 'utf8')).version
     if (cordisRange !== undefined && !semver.satisfies(cordis, cordisRange)) {
-      throw new Error(`DSH ${toolsManifest.version} requires Cordis ${cordisRange}`)
+      throw new Error(`DSH ${toolsManifest.version} requires Cordis ${cordisRange} (resolved ${cordis})`)
     }
     if (toolsManifest.version === '0.2.1-rc.5') await checkInstalledStockReview(importHost, OpenAICodex)
     const toolsModule = await importHost('@deepseek-ai/dsh-tools')
