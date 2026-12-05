@@ -56,10 +56,20 @@ export async function resolveImageEditInputs(
     .every(value => Number.isSafeInteger(value) && value > 0)) fail('Image editing', 'requires complete host image limits.')
   const inputs = [sources.target, ...sources.references.map(ref => ref.image)]
   if (inputs.length > Math.min(IMAGE_EDIT_MAX_INPUTS, limits.maxImagesPerMessage)) fail('Image batch', 'too many inputs for this deployment.')
+  // Bridge replays may omit structured result metadata. Recover only explicitly
+  // selected originals belonging to this session, never attachments or preview IDs.
+  const owned = new Map<string, OpenAICodexOriginalImageRef>()
+  for (const source of inputs) {
+    if (!('assetId' in source) || inventory.originals.has(source.assetId) || owned.has(source.assetId)) continue
+    exec.signal.throwIfAborted()
+    const ref = await assets.ownedMetadata(String(session.id), source.assetId)
+    exec.signal.throwIfAborted()
+    if (ref !== undefined) owned.set(source.assetId, ref)
+  }
   const candidates: Candidate[] = inputs.map((source, index) => {
     const label: ImageInputLabel = index === 0 ? 'Target image' : `Reference image ${index}`
     if ('assetId' in source) {
-      const ref = inventory.originals.get(source.assetId)
+      const ref = inventory.originals.get(source.assetId) ?? owned.get(source.assetId)
       if (ref === undefined) fail(label, 'is unavailable in this session. Select or attach the image again.')
       return { label, source: { assetId: ref.assetId }, ref }
     }
@@ -108,7 +118,8 @@ export async function resolveImageEditInputs(
     let data: Uint8Array
     try {
       if ('assetId' in candidate.ref) {
-        const stored = await assets.read(String(session.id), candidate.ref.assetId, inheritedImageOriginal(session, candidate.ref.assetId))
+        const inherited = owned.has(candidate.ref.assetId) ? undefined : inheritedImageOriginal(session, candidate.ref.assetId)
+        const stored = await assets.read(String(session.id), candidate.ref.assetId, inherited, candidate.ref)
         if (stored === undefined || JSON.stringify(stored.ref) !== JSON.stringify(candidate.ref)) {
           fail(candidate.label, 'the original is unavailable or failed integrity checks; no preview was substituted.')
         }
