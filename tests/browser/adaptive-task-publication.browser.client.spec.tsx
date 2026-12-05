@@ -39,6 +39,8 @@ it.each(['en', 'zh'])('retains only safety exits for an existing task in %s at p
   expect(entryStyle.fontSize).toBe('13px')
   expect(entryStyle.lineHeight).toBe('20px')
   expect(entryStyle.fontWeight).toBe('400')
+  expect(entryStyle.paddingLeft).toBe('0px')
+  expect(entryStyle.paddingRight).toBe('0px')
   const icon = entryElement.querySelector('svg')
   expect(icon?.getAttribute('aria-hidden')).toBe('true')
   expect(icon?.nextElementSibling?.textContent).toBe(label)
