@@ -52,6 +52,8 @@ Successful Codex image-generation Tool results also render in the independent co
 
 Image preview recovery uses additive metadata/envelope version 3 only when original persistence completed but preview creation failed. It records exact originals with `previewStatus: unavailable` and no fabricated attachment. Host validation precedes original persistence, so preview failures cannot bypass the original image validation gate. Native and PTC history can admit these originals for the creating session or an authorized inherited prefix; arbitrary text cannot. The existing result card exposes original download and explicit editing without a new image request. Normal version 1/2 results are unchanged; cancellation still cleans unpublished originals. See [implementation and validation](agent-notes/image-preview-recovery.md).
 
+Some MCP bridges replay a successful generation as text without the structured history entry. When an edit explicitly selects an `assetId` missing from the history index, the Host can still resolve that exact original from the asset store if the stored owner matches the current session. This lookup does not parse replay text, authorize preview attachments, or extend fork inheritance. The same input limits and original-byte integrity checks apply.
+
 ## Conflicts and diagnostics
 
 Before registration the plugin checks current provider ids. An existing `openai-codex` adapter produces a focused message naming the likely legacy-bundle or manual-provider cause. The boot-free CLI `doctor` reports package/runtime version, OAuth path metadata, capability defaults, and safe conflict guidance without returning auth content.
