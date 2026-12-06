@@ -6,11 +6,12 @@ import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import semver from 'semver'
 
 import { scrubCanaryEnvironment } from './canary-environment.mjs'
 import { runBoundedCommand } from './bounded-command.mjs'
 import { exactDshFixtureManifest, readDshRegistryManifest, resolveExactDshOverrides } from './exact-dsh-fixture.mjs'
-import { dshAdmission, dshHostNodeRange, dshHostSupportsNode, dshPluginApi } from '../src/dsh-admission.mjs'
+import { dshAdmission, dshHostCordisRange, dshHostNodeRange, dshHostSupportsNode, dshPluginApi } from '../src/dsh-admission.mjs'
 
 const JSON_SCHEMA_VERSION = 1
 const DEFAULT_DSH_VERSION = dshPluginApi.version
@@ -26,6 +27,14 @@ const DECLARED_DSH_VERSIONS = dshAdmission.verifiedVersions
 const DECLARED_DSH_RANGE = dshAdmission.range
 const RUNTIME_CHECK = resolve(REPO_ROOT, 'scripts/check-installed-runtime.mjs')
 const COMMAND_TIMEOUT_MS = 20 * 60 * 1000
+const CORDIS_FIXTURE_PEERS = {
+  '4.2.0-alpha.1': {
+    '@deepseek-ai/cordis-plugin-group': '1.2.0-alpha.1',
+    '@deepseek-ai/cordis-plugin-include': '1.2.0-alpha.1',
+    '@deepseek-ai/cordis-plugin-loader': '1.2.0-alpha.1',
+    '@deepseek-ai/cordis-plugin-timer': '1.3.0-alpha.1',
+  },
+}
 
 export class InfrastructureCheckError extends Error {}
 export class CompatibilityCheckError extends Error {}
@@ -239,6 +248,12 @@ export async function checkDshInstall({ pluginManagerCandidate } = {}) {
     }
     await mkdir(installRoot, { recursive: true })
     const fixture = exactDshFixtureManifest(resolution)
+    const exactCordis = semver.valid(dshHostCordisRange(dshVersion))
+    if (exactCordis !== null) {
+      fixture.dependencies['@deepseek-ai/cordis'] = exactCordis
+      // Newer companion prereleases can require a newer Cordis peer.
+      Object.assign(fixture.overrides, CORDIS_FIXTURE_PEERS[exactCordis])
+    }
     if (repair !== undefined) {
       const spec = `file:${repair.tarballPath}`
       fixture.dependencies['@deepseek-ai/dsh-plugin-manager'] = spec
