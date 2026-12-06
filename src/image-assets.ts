@@ -20,6 +20,8 @@ export const OPENAI_CODEX_IMAGE_ASSET_DIRECTORY = 'dsh-codex-connect/images/v1'
 export const OPENAI_CODEX_ORIGINAL_IMAGE_MAX_BYTES = 48 * 1024 * 1024
 
 const METADATA_VERSION = 1
+// Includes the worst-case JSON escaping of a valid 512-character session ID.
+const METADATA_MAX_BYTES = 8 * 1024
 const ORIGINAL_FILENAME = 'original'
 const METADATA_FILENAME = 'metadata.json'
 const SAFE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u
@@ -73,13 +75,14 @@ function parseDocument(text: string): StoredImageDocument | undefined {
   return image === undefined ? undefined : { version: METADATA_VERSION, sessionId: candidate.sessionId, image }
 }
 
-async function assertOwnerFile(filename: string): Promise<void> {
+async function ownerFileSize(filename: string): Promise<number> {
   const metadata = await lstat(filename)
   if (!metadata.isFile()) throw new Error('original image object is not a regular file')
   /* v8 ignore next -- native Windows does not expose POSIX permission semantics. */
   if (process.platform !== 'win32' && (metadata.mode & 0o077) !== 0) {
     throw new Error('original image object is readable beyond its owner')
   }
+  return metadata.size
 }
 
 async function writeBinaryFile(filename: string, data: Uint8Array): Promise<void> {
@@ -172,31 +175,50 @@ export class OpenAICodexImageAssetStore {
     }))
   }
 
+  private async metadata(assetId: string): Promise<StoredImageDocument | undefined> {
+    const filename = join(this.directory(assetId), METADATA_FILENAME)
+    if (await ownerFileSize(filename) > METADATA_MAX_BYTES) return undefined
+    const document = parseDocument(await readFile(filename, 'utf8'))
+    return document?.image.assetId === assetId ? document : undefined
+  }
+
+  /** Resolve an explicit original for its owning session, without loading its bytes or granting fork access. */
+  async ownedMetadata(sessionId: string, assetId: string): Promise<OpenAICodexOriginalImageRef | undefined> {
+    if (!validSessionId(sessionId) || !OPENAI_CODEX_IMAGE_ASSET_ID_PATTERN.test(assetId)) return undefined
+    try {
+      const document = await this.metadata(assetId)
+      return document?.sessionId === sessionId ? document.image : undefined
+    } catch {
+      return undefined
+    }
+  }
+
   /**
    * Read verified bytes for the owner or a server-authorized inherited reference.
    * @param sessionId - requesting session.
    * @param assetId - opaque original identifier.
    * @param inherited - reference resolved from the session's immutable fork prefix, never request data.
+   * @param expected - optional metadata already checked against edit limits; never used to grant access.
    * @returns the exact original, or undefined for denied access or invalid files.
    */
   async read(
     sessionId: string,
     assetId: string,
     inherited?: OpenAICodexOriginalImageRef,
+    expected?: OpenAICodexOriginalImageRef,
   ): Promise<StoredOpenAICodexOriginalImage | undefined> {
     if (!validSessionId(sessionId) || !OPENAI_CODEX_IMAGE_ASSET_ID_PATTERN.test(assetId)) return undefined
-    const directory = this.directory(assetId)
-    const metadataPath = join(directory, METADATA_FILENAME)
-    const originalPath = join(directory, ORIGINAL_FILENAME)
+    const originalPath = join(this.directory(assetId), ORIGINAL_FILENAME)
     try {
-      await Promise.all([assertOwnerFile(metadataPath), assertOwnerFile(originalPath)])
-      const document = parseDocument(await readFile(metadataPath, 'utf8'))
-      if (document === undefined || document.image.assetId !== assetId) return undefined
+      const document = await this.metadata(assetId)
+      if (document === undefined) return undefined
       if (document.sessionId !== sessionId && (inherited === undefined
         || inherited.assetId !== document.image.assetId || inherited.sha256 !== document.image.sha256
         || inherited.mediaType !== document.image.mediaType || inherited.width !== document.image.width
         || inherited.height !== document.image.height || inherited.bytes !== document.image.bytes
         || inherited.name !== document.image.name)) return undefined
+      if (expected !== undefined && JSON.stringify(document.image) !== JSON.stringify(expected)) return undefined
+      if (await ownerFileSize(originalPath) !== document.image.bytes) return undefined
       const data = new Uint8Array(await readFile(originalPath))
       const detected = detectEncodedImage(data)
       if (data.byteLength !== document.image.bytes || digest(data) !== document.image.sha256

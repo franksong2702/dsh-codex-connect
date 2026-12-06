@@ -159,6 +159,49 @@ describe('session-owned image edit tool', () => {
     expect((await assets.read(session.id, original.assetId))?.data).toEqual(PNG)
   })
 
+  it('edits the owner’s exact original after a bridge replays only text, without granting access to another session', async () => {
+    const { ctx, session, editImages, generateImages } = await setup()
+    const generated = await execute(ctx, session, { prompt: 'a blue mug' })
+    const { assetId } = firstAsset(generated)
+    // A bridge can replay the model-visible output without the native result meta or image blocks.
+    const replay = generated.content.filter(block => block.type === 'text')
+    expect(JSON.stringify(replay)).toContain(assetId)
+    const foreign = ctx.sessions.create(SessionId('foreign'))
+    for (const receiver of [session, foreign]) {
+      receiver.append('tool/result', { turn: 0, step: 0,
+        message: createToolResultMessage({ callId: 'bridge-replay' as never, isError: false, content: replay }),
+      }, { surfaceOp: 'append' })
+      expect(sessionImageInventory(receiver).originals.has(assetId)).toBe(false)
+    }
+
+    const request = { operation: 'edit', prompt: 'make it green', target: { assetId } }
+    expect((await execute(ctx, foreign, request)).isError).toBe(true)
+    expect(editImages).not.toHaveBeenCalled()
+    const edited = await execute(ctx, session, request)
+    expect(edited.isError, JSON.stringify(edited.content)).toBe(false)
+    expect(edited.meta).toMatchObject({ operation: 'edit', edit: { target: { assetId } } })
+    expect(editImages).toHaveBeenCalledOnce()
+    expect(editImages.mock.calls[0]?.[0]).toMatchObject({ images: [{ data: PNG, mediaType: 'image/png' }] })
+    expect(generateImages).toHaveBeenCalledOnce()
+  })
+
+  it.each(['single', 'batch'] as const)('checks the %s byte budget before loading unindexed original bytes', async budget => {
+    const { ctx, assets, session, editImages } = await setup()
+    const generated = await execute(ctx, session, { prompt: 'a blue mug' })
+    const { assetId, bytes } = firstAsset(generated)
+    const limits = { ...ctx.attachments.imageLimits }
+    if (budget === 'single') limits.maxImageBytes = bytes - 1
+    else limits.maxMessageImageBytes = 2 * bytes - 1
+    vi.spyOn(ctx.attachments, 'imageLimits', 'get').mockReturnValue(limits)
+    const read = vi.spyOn(assets, 'read')
+    const result = await execute(ctx, session, { operation: 'edit', prompt: 'adjust the color', target: { assetId },
+      ...(budget === 'batch' ? { references: [{ image: { assetId }, purpose: 'palette' }] } : {}) })
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain(budget === 'single' ? 'image limits' : 'total input limit')
+    expect(read).not.toHaveBeenCalled()
+    expect(editImages).not.toHaveBeenCalled()
+  })
+
   it('PR272 review: a reuploaded preview handle must not silently select the old generated original', async () => {
     const { ctx, session, editImages, generateImages } = await setup()
     const large = pixelPng(255, 0, 0, 3072, 1536)
