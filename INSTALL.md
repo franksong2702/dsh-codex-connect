@@ -1,5 +1,7 @@
 # Installation Runbook for CLI Agents
 
+**Published Alpha 18 for DSH Desktop `0.2.3-alpha.3`:** pin [`0.2.0-alpha.18`](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.18) for this exact host. The npm archive matches the M15 Desktop acceptance package and all 18 isolated host checks. npm `latest` remains Alpha 16. See [Official Desktop](#official-desktop).
+
 **Published Alpha 15:** [`0.2.0-alpha.15`](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.15) adds exact DSH `0.2.2-rc.3`, retaining all seventeen previous hosts. Authenticated retained-session recovery now recognizes rc.3 ownership; public Task and automatic delegation remain disabled. The public package matches the original release artifact and the package used by all eighteen isolated host checks byte-for-byte. See [the release and verification record](docs/release-notes/0.2.0-alpha.15.md). No daily Host upgrade is implied.
 
 **Historical Alpha 13:** [`0.2.0-alpha.13`](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.13) adds only exact stock DSH `0.2.2-rc.1`, retaining all fifteen prior Hosts. Registry version/alpha, matching source tag/prerelease and archive integrity have been independently verified. At publication, `latest` was Alpha 10. See the bilingual [release and verification record](docs/release-notes/0.2.0-alpha.13.md). No daily Host upgrade is implied.
@@ -62,6 +64,7 @@ Check `dsh --version` before changing the requested profile. Use `dsh --help` to
 | `0.2.2-rc.1` | `0.2.0-alpha.15` |
 | `0.2.2-rc.2` | `0.2.0-alpha.15` |
 | `0.2.2-rc.3` | `0.2.0-alpha.15` |
+| `0.2.3-alpha.3` | `0.2.0-alpha.18` |
 
 If your exact DSH version is unknown or not listed, preserve the installed host, report that the combination is unverified, and verify it before making installation changes. A missing record does not prove incompatibility, and the catalog's latest verified DSH version is not the latest upstream release. Do not recommend upgrading or downgrading DSH merely to match a row. Investigate any specific failure and seek verification of the installed combination. Do not blindly install `dsh-codex-connect@alpha`: `alpha` is a moving tag, not a compatibility guarantee. Do not infer support for newer DSH versions from these rows.
 
@@ -264,11 +267,11 @@ Alpha 4.33 omits the `modelErrors` profile field required by RC model packages, 
 
 Desktop uses the same plugin package, but owns a separate `desktop` profile and its bundled runtime. Check the installed Desktop version against the exact host table above; a Web installation does not enable the plugin in Desktop. Do not replace Desktop's runtime or copy a Web profile over it.
 
-Install the exact published version using Desktop's own **Plugins** page or its bundled CLI. On macOS the bundled CLI is:
+Install the exact published version using Desktop's own **Plugins** page or its bundled CLI. For DSH `0.2.3-alpha.3` on macOS, use the following commands for the verified Alpha 18 pairing. For a different host, substitute the exact version from the table.
 
 ```sh
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" --version
-"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-codex-connect@0.2.0-alpha.15
+"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-codex-connect@0.2.0-alpha.18
 ```
 
 Start Desktop once to initialize its profile and fully quit it before CLI package operations. Use the intended `DSH_HOME`; do not inherit an unrelated Web instance's home. Preserve profile patches, default models, optional capabilities and OAuth state. Reopen Desktop after installing. Its Plugins page can enable an installed but inactive bundle; a dependency entry alone is not proof of activation.

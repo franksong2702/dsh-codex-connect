@@ -26,6 +26,8 @@ On this exact DSH version, `dsh-codex-connect@latest` resolved to Alpha 15 and p
 
 Replace `web` with your existing profile name and start Harness with that same profile. From a DSH source checkout, prefix the commands with `pnpm`.
 
+**Using official Desktop DSH `0.2.3-alpha.3`?** Pin [Codex Connect `0.2.0-alpha.18`](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.18) in the Plugins page. On macOS, the exact pair was tested with a real GPT-6.2-Sol reply, editing an uploaded image, previewing the saved result, and downloading the original. See the [Desktop install steps](INSTALL.md#official-desktop). This alpha release does not change npm `latest`.
+
 ### 2. Authorize and select a model
 
 Open **Settings → Models → Openai-Codex → Authorize**, then complete approval yourself in the browser. If an embedded window is blocked, select **Open ChatGPT sign-in page**. Choose an `openai-codex` model in the normal Harness model picker.

@@ -26,6 +26,8 @@ dsh web
 
 将 `web` 替换为现有 profile 名，启动 Harness 时也使用同一个 profile。从 DSH 源码目录执行时，请在命令前加 `pnpm`。
 
+**如果你用的是官方 DSH `0.2.3-alpha.3` 桌面版：** 在「插件」里安装精确版本 [Codex Connect `0.2.0-alpha.18`](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.18)。这个组合在 macOS 实测了 GPT-6.2-Sol 问答、编辑上传图片、回看预览和下载原图。详见[桌面安装步骤](../INSTALL.md#official-desktop)。本次 Alpha 发布没有改动 npm `latest`。
+
 ### 2. 授权并选择模型
 
 打开 **设置 → 模型 → Openai-Codex → 授权**，然后亲自在浏览器中完成批准。如果内嵌窗口被拦截，请用 **打开 ChatGPT 登录页面**。在 Harness 的常规模型选择器中选择一个 `openai-codex` 模型。
