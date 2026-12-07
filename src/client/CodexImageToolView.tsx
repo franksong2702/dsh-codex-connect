@@ -23,6 +23,7 @@ import { CodexImageGallery } from './CodexImageGallery.tsx'
 import type { CodexImageGalleryLabels } from './CodexImageGallery.tsx'
 import type { OpenAICodexConfigForm } from './config-form.ts'
 import { requestBody } from './request-json.ts'
+import { isOfficialDesktopShell } from './browser-launch.ts'
 
 
 export interface CodexImageToolViewInjected {
@@ -183,18 +184,23 @@ function DownloadButton({ label, onDownload, t }: {
   </>
 }
 
-async function downloadOriginal(sessionId: string, original: OpenAICodexOriginalImageRef, signal: AbortSignal): Promise<void> {
+async function readOriginalBlob(sessionId: string, original: OpenAICodexOriginalImageRef, signal?: AbortSignal): Promise<Blob> {
   const { value: blob } = await requestBody(openAICodexOriginalImageUrl(sessionId, original.assetId), {
     method: 'GET',
     headers: { accept: original.mediaType },
     credentials: 'same-origin',
-    signal,
+    ...(signal === undefined ? {} : { signal }),
   }, async response => {
     if (!response.ok) throw new Error('Original image download failed')
     return response.blob()
   })
-  if (signal.aborted) throw signal.reason
   if (blob.size !== original.bytes) throw new Error('Original image download was incomplete')
+  return blob
+}
+
+async function downloadOriginal(sessionId: string, original: OpenAICodexOriginalImageRef, signal: AbortSignal): Promise<void> {
+  const blob = await readOriginalBlob(sessionId, original, signal)
+  if (signal.aborted) throw signal.reason
   const url = URL.createObjectURL(blob)
   try {
     triggerDownload(url, original.name)
@@ -300,21 +306,33 @@ function useImageLoader(sessionId: string, sessions: ISessions) {
       urls.current.delete(key)
     }
   }, [sessionId])
-  return useCallback(async (attachment: ImageAttachmentRef): Promise<string> => {
+  return useCallback(async (attachment: ImageAttachmentRef, original?: OpenAICodexOriginalImageRef): Promise<string> => {
     const id = attachment.attachmentId as string
-    const key = `${sessionId}\u0000${id}`
+    // Desktop may fail to resolve the normalized attachment through its session adapter.
+    // Only recover through the already authorized original route if it is the same bytes.
+    const exact = isOfficialDesktopShell() && original !== undefined && id === `sha256:${original.sha256}`
+      && attachment.mediaType === original.mediaType && attachment.bytes === original.bytes
+      && attachment.width === original.width && attachment.height === original.height ? original : undefined
+    const key = `${sessionId}\u0000${id}\u0000${exact?.assetId ?? ''}`
     const cached = urls.current.get(key)
     if (cached !== undefined) return cached.url
     const inflight = pending.current.get(key)
     if (inflight !== undefined) return inflight
     const request = (async () => {
-      const binding = sessions.binding(sessionId as Parameters<ISessions['binding']>[0])
-      if (binding === undefined) throw new Error('Image session is unavailable')
-      const result = await binding.session.readAttachment(attachment.attachmentId)
-      if (!result.ok || result.value.attachment.attachmentId !== attachment.attachmentId) throw new Error('Image attachment could not be read')
+      let blob: Blob
+      try {
+        const binding = sessions.binding(sessionId as Parameters<ISessions['binding']>[0])
+        if (binding === undefined) throw new Error('Image session is unavailable')
+        const result = await binding.session.readAttachment(attachment.attachmentId)
+        if (!result.ok || result.value.attachment.attachmentId !== attachment.attachmentId) throw new Error('Image attachment could not be read')
+        const bytes = result.value.data.slice().buffer as ArrayBuffer
+        blob = new Blob([bytes], { type: result.value.attachment.mediaType })
+      } catch (error) {
+        if (exact === undefined || disposed.current || activeSession.current !== sessionId) throw error
+        blob = await readOriginalBlob(sessionId, exact)
+      }
       if (disposed.current || activeSession.current !== sessionId) throw new Error('Image view is no longer active')
-      const bytes = result.value.data.slice().buffer as ArrayBuffer
-      const url = URL.createObjectURL(new Blob([bytes], { type: result.value.attachment.mediaType }))
+      const url = URL.createObjectURL(blob)
       urls.current.set(key, { sessionId, url })
       return url
     })().finally(() => { pending.current.delete(key) })
@@ -481,9 +499,11 @@ function ImageResultCard({ decoded, sessionId, load, sessionActions, galleryLabe
   t: Translate<OpenAICodexSettingsKey>
 }) {
   const [editing, setEditing] = useState(false)
+  const loadPreview = useCallback((attachment: ImageAttachmentRef) => load(attachment,
+    decoded.images.find(image => image.preview === attachment)?.original), [decoded.images, load])
   return <ResponsiveCard
     label={t(decoded.edit === undefined ? 'completed' : 'imageEdited')}
-    visual={<><div style={header}><strong>{t(decoded.edit === undefined ? 'completed' : 'imageEdited')}</strong></div><CodexImageGallery images={decoded.images.flatMap(image => image.preview === undefined ? [] : [{ attachment: image.preview }])} load={load} align="start" labels={galleryLabels} />{decoded.images.some(image => image.previewStatus === 'unavailable') ? <span role="status" style={detail}>{t('imagePreviewUnavailable')}</span> : null}</>}
+    visual={<><div style={header}><strong>{t(decoded.edit === undefined ? 'completed' : 'imageEdited')}</strong></div><CodexImageGallery images={decoded.images.flatMap(image => image.preview === undefined ? [] : [{ attachment: image.preview }])} load={loadPreview} align="start" labels={galleryLabels} />{decoded.images.some(image => image.previewStatus === 'unavailable') ? <span role="status" style={detail}>{t('imagePreviewUnavailable')}</span> : null}</>}
     side={<>
       <PromptPanel prompt={decoded.prompt} t={t} />
       <div style={actionRow}>
@@ -516,7 +536,7 @@ function ImageResultCard({ decoded, sessionId, load, sessionActions, galleryLabe
         return [...original, <DownloadButton
           key={`${sessionId}:${preview.attachmentId as string}:${index}:preview`}
           onDownload={async signal => {
-            const url = await load(preview)
+            const url = await load(preview, exactOriginal)
             if (!signal.aborted) triggerDownload(url, preview.name ?? t('image'))
           }}
           t={t}
