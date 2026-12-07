@@ -5,10 +5,18 @@ import { pathToFileURL } from 'node:url'
 
 const from = (anchor, specifier) => import(pathToFileURL(createRequire(anchor).resolve(specifier)).href)
 
-/** New Hosts select execution through the official executor plugin; older tools own it internally. */
+/** Select the official execution plugin for the installed Tools service. */
+export function installedToolPlugin(tools, mode) {
+  if (typeof tools.setRoot === 'function') return `@deepseek-ai/dsh-tool-registry-${mode}`
+  if (typeof tools.setExecutor === 'function') return `@deepseek-ai/dsh-tool-executor-${mode}`
+  return undefined
+}
+
+/** Mount the host's native execution plugin when Tools separates execution. */
 export async function ensureNativeToolExecution(ctx, importHost) {
-  if (typeof ctx.tools.setExecutor !== 'function') return false
-  await ctx.plugin(await importHost('@deepseek-ai/dsh-tool-executor-native'))
+  const specifier = installedToolPlugin(ctx.tools, 'native')
+  if (specifier === undefined) return false
+  await ctx.plugin(await importHost(specifier))
   return true
 }
 

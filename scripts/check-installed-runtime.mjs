@@ -9,7 +9,7 @@ import { dshHostCordisRange } from '../src/dsh-admission.mjs'
 import { checkInstalledRetiredReserve } from './check-installed-retired-reserve.mjs'
 import { checkInstalledNativeCompaction } from './check-installed-native-compaction.mjs'
 import { checkInstalledImages } from './check-installed-images.mjs'
-import { createInstalledHostContext } from './installed-host-context.mjs'
+import { createInstalledHostContext, installedToolPlugin } from './installed-host-context.mjs'
 import { checkInstalledMetrics } from './check-installed-metrics.mjs'
 import { checkInstalledSearchRoute } from './check-installed-search-route.mjs'
 import { checkInstalledTaskHttp } from './check-installed-task-http.mjs'
@@ -138,9 +138,10 @@ export async function checkInstalledRuntime(profilePackagePath, hostPackagePath 
     }
     if (toolsManifest.version === '0.2.1-rc.5') await checkInstalledStockReview(importHost, OpenAICodex)
     const toolsModule = await importHost('@deepseek-ai/dsh-tools')
-    const separateExecutor = typeof toolsModule.default.prototype.setExecutor === 'function'
-      ? JSON.parse(await readFile(createRequire(hostPath).resolve('@deepseek-ai/dsh-tool-executor-ptc/package.json'), 'utf8')) : undefined
-    const images = await checkInstalledImages(importHost, OpenAICodex, toolsManifest, separateExecutor)
+    const ptcPlugin = installedToolPlugin(toolsModule.default.prototype, 'ptc')
+    const separatePtc = ptcPlugin === undefined ? undefined
+      : JSON.parse(await readFile(createRequire(hostPath).resolve(`${ptcPlugin}/package.json`), 'utf8'))
+    const images = await checkInstalledImages(importHost, OpenAICodex, toolsManifest, separatePtc)
 
     return {
       schemaVersion: JSON_SCHEMA_VERSION,

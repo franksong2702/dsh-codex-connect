@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { buildCanaryTrackingIssue } from './canary-tracking.mjs'
 import { validateDshMatrix } from './check-dsh-matrix.mjs'
 import { imageRuntimeService } from './check-installed-images.mjs'
-import { ensureNativeToolExecution } from './installed-host-context.mjs'
+import { ensureNativeToolExecution, installedToolPlugin } from './installed-host-context.mjs'
 
 const workflowPath = fileURLToPath(new URL('../.github/workflows/upstream-dsh-canary.yml', import.meta.url))
 const ciWorkflowPath = fileURLToPath(new URL('../.github/workflows/ci.yml', import.meta.url))
@@ -33,9 +33,12 @@ function assertContract(name, condition) {
 assertContract('image fixture selects legacy runtime by declared dependency', imageRuntimeService({ peerDependencies: { '@deepseek-ai/dsh-code-runtime': 'fixture' } }) === 'codeRuntime')
 assertContract('image fixture selects current runtime without a version-prefix assumption', imageRuntimeService({ version: '1.0.0', dependencies: { '@deepseek-ai/dsh-ptc-runtime': 'fixture' } }) === 'ptcRuntime')
 const executorManifest = { name: '@deepseek-ai/dsh-tool-executor-ptc', version: 'fixture', peerDependencies: { '@deepseek-ai/dsh-ptc-runtime': 'fixture' } }
+const registryManifest = { ...executorManifest, name: '@deepseek-ai/dsh-tool-registry-ptc' }
 assertContract('image fixture resolves the separated executor from the same Host', imageRuntimeService({ version: 'fixture' }, executorManifest) === 'ptcRuntime')
+assertContract('image fixture resolves the separated registry from the same Host', imageRuntimeService({ version: 'fixture' }, registryManifest) === 'ptcRuntime')
 for (const [label, manifest, executor] of [
   ['mixed executor version', { version: 'fixture' }, { ...executorManifest, version: 'other' }],
+  ['mixed registry version', { version: 'fixture' }, { ...registryManifest, version: 'other' }],
   ['missing tools version', {}, { ...executorManifest, version: undefined }],
   ['wrong executor identity', { version: 'fixture' }, { ...executorManifest, name: '@deepseek-ai/dsh-tool-executor-native' }],
   ['missing separated runtime', { version: 'fixture' }, { ...executorManifest, peerDependencies: {} }],
@@ -57,6 +60,19 @@ assertContract('legacy tools retain their internal executor', await ensureNative
 assertContract('separated tools install their official native executor', await ensureNativeToolExecution({
   tools: { setExecutor() {} }, async plugin(plugin) { executorPlugins++; assertContract('native executor plugin identity is retained', plugin === nativeExecutor) },
 }, importExecutor) === true && executorImports === 1 && executorPlugins === 1)
+const registryTools = { setRoot() {}, setExecutor() {} }
+const nativeRegistry = { apply() {} }
+let mountedRegistry
+assertContract('Tools root selection uses the official native registry', await ensureNativeToolExecution({
+  tools: registryTools, async plugin(plugin) { mountedRegistry = plugin },
+}, async specifier => {
+  assertContract('native registry uses the official package', specifier === '@deepseek-ai/dsh-tool-registry-native')
+  return nativeRegistry
+}) === true && mountedRegistry === nativeRegistry)
+assertContract('Tools root selection uses the official scoped PTC registry',
+  installedToolPlugin(registryTools, 'ptc') === registryManifest.name)
+assertContract('executor hosts keep the official scoped PTC executor',
+  installedToolPlugin({ setExecutor() {} }, 'ptc') === executorManifest.name)
 for (const phase of ['import', 'registration']) {
   const failure = new Error(`fixture ${phase} failure`)
   let rejected = false
