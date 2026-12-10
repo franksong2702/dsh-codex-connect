@@ -32,7 +32,7 @@ export const OPENAI_CODEX_IMAGE_GENERATION_URL = 'https://chatgpt.com/backend-ap
 export const OPENAI_CODEX_IMAGE_EDIT_URL = 'https://chatgpt.com/backend-api/codex/images/edits'
 
 /** Network deadline covering the request and bounded response read. */
-export const OPENAI_CODEX_IMAGE_REQUEST_TIMEOUT_MS = 120_000
+export const OPENAI_CODEX_IMAGE_REQUEST_TIMEOUT_MS = 300_000
 
 /** Maximum accepted success-body size: 48 MiB. */
 export const OPENAI_CODEX_IMAGE_MAX_RESPONSE_BYTES = 48 * 1024 * 1024
