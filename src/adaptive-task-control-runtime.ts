@@ -83,12 +83,25 @@ export class AdaptiveTaskControlRuntime {
     this.attaching.set(agent, attach)
     try { await attach } finally { this.attaching.delete(agent) }
   }
-  /** A plugin-owned root can be live in the agent registry without being in the Host's session store. */
-  private isSeparateRoot(agent: Agent, session: Agent['session']): boolean {
+  private isSeparateSession(agent: Agent, session: Agent['session']): boolean {
     const { agents, sessions } = taskHostServices(this.ctx)
     return agents.get(agent.id) === agent && agent.session === session && sessions.get(agent.id) === undefined
-      && session.id === agent.id && session.header.id === agent.id
-      && session.header.parentSession === undefined && session.header.origin !== 'subagent'
+      && session.id === agent.id && session.header.id === agent.id && session.header.origin !== 'subagent'
+  }
+  /** A parent may label an independent observer session, but never confer Task ownership. */
+  private separateObserverSource(agent: Agent, session: Agent['session']): Agent | undefined {
+    const parentId = session.header.parentSession
+    if (parentId === undefined || parentId === agent.id || session.header.isSeeded !== false
+      || session.header.origin !== undefined || !this.isSeparateSession(agent, session)) return undefined
+    try {
+      const source = this.agents.get(parentId)
+      if (source === undefined || source.session.header.parentSession !== undefined
+        || source.session.header.origin === 'subagent' || taskVerifiedRuntimeRoot(this.ctx, source) !== source) return undefined
+      const host = this.ctx.get('subagents') as unknown as { rootOf?: (value: Agent) => Agent } | undefined
+      return host?.rootOf?.(agent) === agent ? source : undefined
+    } catch {
+      return undefined
+    }
   }
   private recheckLiveAgents(live: readonly Agent[]): void {
     const current = this.agents.list()
@@ -113,16 +126,28 @@ export class AdaptiveTaskControlRuntime {
   private async managed(agent: Agent): Promise<boolean> {
     const legacyOwnership = typeof this.agents.roots === 'function' && typeof this.agents.isOwnedBy === 'function'
     const session = agent.session
-    if (this.isSeparateRoot(agent, session)) {
-      // These plugin-owned roots have no Host session and cannot own Task state.
+    const observerSource = legacyOwnership ? undefined : this.separateObserverSource(agent, session)
+    const sourceSession = observerSource?.session
+    if ((session.header.parentSession === undefined && this.isSeparateSession(agent, session)) || observerSource !== undefined) {
+      // These independently owned sessions can only make ordinary requests. The active
+      // Host must explicitly distinguish observers from delegated execution.
       const live = this.agents.list()
-      if (!live.includes(agent)) taskFailure('TASK_LIVE_ROOT_REQUIRED')
+      if (!live.includes(agent) || (observerSource !== undefined && !live.includes(observerSource))) {
+        taskFailure('TASK_LIVE_ROOT_REQUIRED')
+      }
       for (const candidate of live) {
         const state = await this.store.read(candidate.id)
-        if (state?.version === 2 || (candidate === agent && state !== undefined)) taskFailure('TASK_LIVE_ROOT_REQUIRED')
+        if (state?.version === 2 || ((candidate === agent || candidate === observerSource) && state !== undefined)) {
+          taskFailure('TASK_LIVE_ROOT_REQUIRED')
+        }
       }
-      if (!this.isSeparateRoot(agent, session) || live.some(candidate => this.bound.has(candidate) || this.attaching.has(candidate))
-        || hasTaskMarker(session)) taskFailure('TASK_LIVE_ROOT_REQUIRED')
+      if (!this.isSeparateSession(agent, session)
+        || (observerSource === undefined ? session.header.parentSession !== undefined
+          : this.separateObserverSource(agent, session) !== observerSource || observerSource.session !== sourceSession)
+        || live.some(candidate => this.bound.has(candidate) || this.attaching.has(candidate))
+        || hasTaskMarker(session) || (sourceSession !== undefined && hasTaskMarker(sourceSession))) {
+        taskFailure('TASK_LIVE_ROOT_REQUIRED')
+      }
       this.recheckLiveAgents(live)
       return false
     }

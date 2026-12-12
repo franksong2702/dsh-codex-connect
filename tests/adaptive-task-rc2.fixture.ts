@@ -48,6 +48,46 @@ it.each(['caller', 'another live agent'])('rc2 missing host session refuses disp
   await expect(f.ctx.agents.withInitiator(agent, () => f.runtime().reserveAuxiliary())).rejects.toThrow('TASK_LIVE_ROOT_REQUIRED')
   expect(await f.store.read(f.agent.id)).toEqual(before)
 })
+async function separateObserver(f: Awaited<ReturnType<typeof setup>>, seeded = false) {
+  const source = f.agent
+  const observer = (await f.ctx.agents.create({
+    sessionId: SessionId('plugin-owned-observer'),
+    meta: { parentSession: source.id, isSeeded: seeded },
+    agentOptions: { provider: 'openai-codex', model },
+  })).agent
+  excludeHostSession(f, observer)
+  return observer
+}
+it('rc2 permits independent observer ordinary and auxiliary requests without Task state', async () => {
+  const f = await setup()
+  const observer = await separateObserver(f)
+  await send(observer)
+  expect(f.calls()).toBe(1)
+  await expect(f.ctx.agents.withInitiator(observer, () => f.runtime().reserveAuxiliary())).resolves.toBeUndefined()
+  expect(await f.store.read(observer.id)).toBeUndefined()
+})
+it.each([1, 2] as const)('rc2 rejects independent observer requests when the source retains Task v%s state', async version => {
+  const f = await setup(version)
+  const observer = await separateObserver(f)
+  await send(observer)
+  expect(f.calls()).toBe(0)
+  await expect(f.ctx.agents.withInitiator(observer, () => f.runtime().reserveAuxiliary())).rejects.toThrow('TASK_LIVE_ROOT_REQUIRED')
+})
+it('rc2 rejects seeded history in a detached observer session', async () => {
+  const f = await setup()
+  const observer = await separateObserver(f, true)
+  await send(observer)
+  expect(f.calls()).toBe(0)
+  await expect(f.ctx.agents.withInitiator(observer, () => f.runtime().reserveAuxiliary())).rejects.toThrow('TASK_LIVE_ROOT_REQUIRED')
+})
+it('rc2 rejects a detached observer whose source is no longer live', async () => {
+  const f = await setup()
+  const observer = await separateObserver(f)
+  await f.handle.dispose()
+  await send(observer)
+  expect(f.calls()).toBe(0)
+  await expect(f.ctx.agents.withInitiator(observer, () => f.runtime().reserveAuxiliary())).rejects.toThrow('TASK_LIVE_ROOT_REQUIRED')
+})
 it('rc2 a child missing its host session cannot use the ordinary root fallback', async () => {
   const f = await setup()
   const { agent } = await child(f, 'separate-session-child')
