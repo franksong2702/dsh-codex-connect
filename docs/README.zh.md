@@ -8,23 +8,27 @@
 
 ### 1. 安装
 
-先运行 `dsh --version`。如果版本是 DSH `0.2.2-rc.1`，可以装入 Web profile：
+先运行 `dsh --version`。如果版本是 DSH `0.2.2-rc.5`，可以装入 Web profile：
 
 ```sh
-dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.15
+dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.16
 dsh web
 ```
 
 | 要求 | 已验证的默认组合 |
 | --- | --- |
-| DeepSeek Harness | `0.2.2-rc.1`（2026-11-17 的 DSH npm `latest`，宿主包版本须一致） |
-| Codex Connect | `0.2.0-alpha.15`（2026-11-17 的 npm `latest` 和 `alpha`） |
-| Node.js | `^22.19.0 \|\| >=24.0.0` |
+| DeepSeek Harness | `0.2.2-rc.5`（2026-12-12 的 DSH npm `latest`，宿主包版本须一致） |
+| Codex Connect | `0.2.0-alpha.16`（2026-12-12 的 npm `latest`） |
+| Node.js | `此宿主要求 >=24.9.0` |
 | 账户 | 支持所选 Codex 模型的 ChatGPT OAuth 账户 |
 
-在这个精确的 DSH 版本上，`dsh-codex-connect@latest` 解析为 Alpha 15，已通过隔离安装和无凭据启动检查。需要可重复安装时，请使用上方的精确版本。其他 DSH 版本和 Desktop 请先查完整版本表和安装说明。[安装与升级](../INSTALL.md) · [Alpha 15 发布与晋升记录](release-notes/0.2.0-alpha.15.md#latest-promotion-on-2026-11-17)
+在这个精确的 DSH 版本上，`dsh-codex-connect@latest` 解析为 Alpha 16，已通过隔离安装和无凭据启动检查。需要可重复安装时，请使用上方的精确版本。其他 DSH 版本和 Desktop 请先查完整版本表和安装说明。[安装与升级](../INSTALL.md) · [Alpha 16 发布与晋升记录](release-notes/0.2.0-alpha.16.md)
 
 将 `web` 替换为现有 profile 名，启动 Harness 时也使用同一个 profile。从 DSH 源码目录执行时，请在命令前加 `pnpm`。
+
+**想试 Astra 6.3？** [Alpha 19](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.19) 在 DSH Web `0.2.2-rc.3` 上实测了文本问答。使用精确版本 `dsh-codex-connect@0.2.0-alpha.19`，授权后手动选 GPT-6.3-Astra。
+
+**官方 Desktop `0.2.3-alpha.3`：** 在「插件」中选择已实测的 [Alpha 18](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.18)，见[桌面安装步骤](../INSTALL.md#official-desktop)。这两种预览组合都不改变 npm `latest`。
 
 ### 2. 授权并选择模型
 
