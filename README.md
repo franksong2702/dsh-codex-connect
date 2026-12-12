@@ -8,25 +8,27 @@ English | [中文](docs/README.zh.md)
 
 ### 1. Install
 
-Run `dsh --version` first. For DSH `0.2.2-rc.1`, install into your Web profile:
+Run `dsh --version` first. For DSH `0.2.2-rc.5`, install into your Web profile:
 
 ```sh
-dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.15
+dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.16
 dsh web
 ```
 
 | Requirement | Verified default pairing |
 | --- | --- |
-| DeepSeek Harness | `0.2.2-rc.1` (DSH npm `latest` on 2026-11-17, with a consistent host package set) |
-| Codex Connect | `0.2.0-alpha.15` (npm `latest` and `alpha` on 2026-11-17) |
-| Node.js | `^22.19.0 \|\| >=24.0.0` |
+| DeepSeek Harness | `0.2.2-rc.5` (DSH npm `latest` on 2026-12-12, with a consistent host package set) |
+| Codex Connect | `0.2.0-alpha.16` (npm `latest` on 2026-12-12) |
+| Node.js | `>=24.9.0 for this host` |
 | Account | ChatGPT OAuth with access to the selected Codex model |
 
-On this exact DSH version, `dsh-codex-connect@latest` resolved to Alpha 15 and passed isolated installation and keyless startup checks. For reproducible installs, use the exact version above. Check the full table before installing on another DSH version or in Desktop. [Installation and upgrades](INSTALL.md) · [Alpha 15 release and promotion record](docs/release-notes/0.2.0-alpha.15.md#latest-promotion-on-2026-11-17)
+On this exact DSH version, `dsh-codex-connect@latest` resolved to Alpha 16 and passed isolated installation and keyless startup checks. For reproducible installs, use the exact version above. Check the full table before installing on another DSH version or in Desktop. [Installation and upgrades](INSTALL.md) · [Alpha 16 release and promotion record](docs/release-notes/0.2.0-alpha.16.md)
 
 Replace `web` with your existing profile name and start Harness with that same profile. From a DSH source checkout, prefix the commands with `pnpm`.
 
-**Using official Desktop DSH `0.2.3-alpha.3`?** Pin [Codex Connect `0.2.0-alpha.18`](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.18) in the Plugins page. On macOS, the exact pair was tested with a real GPT-6.2-Sol reply, editing an uploaded image, previewing the saved result, and downloading the original. See the [Desktop install steps](INSTALL.md#official-desktop). This alpha release does not change npm `latest`.
+**Trying Astra 6.3?** [Alpha 19](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.19) was verified for live text chat on DSH Web `0.2.2-rc.3`. Use the exact version, `dsh-codex-connect@0.2.0-alpha.19`, and select GPT-6.3-Astra manually after authorizing.
+
+**Official Desktop `0.2.3-alpha.3`:** choose the independently tested [Alpha 18](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.18) in Plugins; see the [Desktop steps](INSTALL.md#official-desktop). Neither preview pair changes npm `latest`.
 
 ### 2. Authorize and select a model
 
@@ -155,3 +157,5 @@ Published base-default follow-up for #338: Sol61 now uses a dedicated **500,000-
 Published in Alpha 11: `gpt-6.1-terra` is available through the manual catalog and configuration selector, with text/image input and existing Responses tools. Its official Codex fallback is 500,000 tokens with an optional 872,000 local ceiling and 128,000 output limit; native provider metadata wins, with the same effort mask as Sol61. Low, Medium, High, Xhigh and Max are exposed; Default omits effort. API `none` is not advertised by the pinned OAuth catalog, and Ultra orchestration is unsupported. This does not add a desktop Computer Use executor or expand Ultrafast eligibility. [Sources, scope and synthetic validation](docs/agent-notes/gpt61-terra-support.md); real-account access remains unverified.
 
 Unpublished source candidate: `gpt-6.2-sol` and `gpt-6.2-astra` are available through the manual catalog and configuration selector, with text/image input and existing Responses tools. Their official Codex fallbacks are respectively 500,000 and 272,000 tokens, with an optional 872,000 local ceiling and 128,000 output limit; native provider metadata wins, with the existing effort mask. Low, Medium, High, Xhigh and Max are exposed; Default omits effort. Ultra orchestration is unsupported, and existing Ultrafast eligibility is unchanged. [Official Codex catalog](https://github.com/openai/codex/blob/6c0cee502d215e5df2dd9a303cf2e252229c9e12/codex-rs/models-manager/models.json); real-account access remains unverified.
+
+Source candidate: `gpt-6.3-astra` is selectable manually. Its [Codex catalog entry](https://github.com/openai/codex/blob/1e1d715641cf0f54eb2b7cc6402b5e4d6fc9027f/codex-rs/models-manager/models.json) specifies a 272,000-token default context and an 872,000-token maximum. Selecting it does not grant account access or enable audio, Ultra, Persistent, or Ultrafast.

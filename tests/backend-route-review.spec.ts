@@ -2,7 +2,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OpenAICodexBackendRequests } from '../src/backend-request.ts'
 import { OpenAICodexSearchProvider } from '../src/search.ts'
-import { OpenAICodexTransport } from '../src/transport.ts'
+import { OPENAI_CODEX_IMAGE_REQUEST_TIMEOUT_MS, OpenAICodexTransport } from '../src/transport.ts'
 import { OpenAICodexQuotaState } from '../src/quota-state.ts'
 import type { OpenAICodexCredentialStore } from '../src/store.ts'
 
@@ -45,7 +45,7 @@ describe('managed route queue contracts', () => {
     await context.plugin(ctx => { service = new OpenAICodexTransport(ctx, credentials, undefined, undefined, undefined, requests) })
     const pending = service.generateImages({ prompt: 'synthetic fixture' }, {}).catch(error => error)
     await flush()
-    await vi.advanceTimersByTimeAsync(120_000)
+    await vi.advanceTimersByTimeAsync(OPENAI_CODEX_IMAGE_REQUEST_TIMEOUT_MS)
     expect(await pending).toMatchObject({ code: 'OPENAI_CODEX_TIMEOUT' })
     expect(globalThis.fetch).not.toHaveBeenCalled()
   })

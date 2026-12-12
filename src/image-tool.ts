@@ -5,6 +5,7 @@ import { AttachmentId } from '@deepseek-ai/dsh-attachment'
 import type { ImageAttachmentRef, ImageMediaType, SaveImageAttachment } from '@deepseek-ai/dsh-attachment'
 import { defineTool, TOOL_ABORTED } from '@deepseek-ai/dsh-tools'
 import type { ToolDefinition, ToolExecutionResult, ToolRunContext } from '@deepseek-ai/dsh-tools'
+import { OPENAI_CODEX_IMAGE_REQUEST_TIMEOUT_MS } from './transport.ts'
 import type { OpenAICodexTransportV1 } from './transport.ts'
 import { decodeStrictBase64, estimateBase64Bytes } from './base64.ts'
 import { detectEncodedImage } from './image-format.ts'
@@ -253,7 +254,7 @@ export function imageGenerateTool(ctx: Context, assets: OpenAICodexImageAssetSto
   const inFlight = new Map<string, Promise<ImageValue>>()
   return defineTool({
     name: IMAGE_GENERATE_TOOL_NAME,
-    description: 'Generate or edit images through the ChatGPT image service while keeping the current chat model, including DeepSeek. No chat model switch is needed. Generate a new image, or edit an explicitly selected session image. For edits use operation=edit and target; optional ordered references have separate purposes. Use exact image handles exposed in this conversation. When present, a handle line immediately after an image contains its message-local number and stable attachmentId. When the user edits an uploaded copy (including first/second attached image), copy the complete attachment reference from the adjacent handle line. An attachmentId shared by an upload and a generated result is ambiguous; ask rather than selecting an older original. For older generated originals use exact assetId handles from the conversation. Never guess or use global recent images; never swap target and reference. Ask when the target is ambiguous. An unavailable edit target must not become text-only generation. If a result says preview unavailable, its original was saved: use the returned assetId to continue editing, or let the user download the original; do not regenerate just to recover a preview. Results preserve originals and can be edited again; output size and style are service-controlled.',
+    description: 'Generate or edit images through the ChatGPT image service while keeping the current chat model, including DeepSeek. No chat model switch is needed. Generate a new image, or edit an explicitly selected session image. For edits use operation=edit and target; optional ordered references have separate purposes. Use exact image handles exposed in this conversation. When present, a handle line immediately after an image contains its message-local number and stable attachmentId. When the user edits an uploaded copy (including first/second attached image), copy the complete attachment reference from the adjacent handle line. An attachmentId shared by an upload and a generated result is ambiguous; ask rather than selecting an older original. For older generated originals use exact assetId handles from the conversation. Never guess or use global recent images; never swap target and reference. Ask when the target is ambiguous. An unavailable edit target must not become text-only generation. If a result says preview unavailable, its original was saved: use the returned assetId to continue editing, or let the user download the original; do not regenerate just to recover a preview. Results preserve originals and can be edited again; output size and style are service-controlled. If a request times out, the backend may still be processing it; do not immediately retry in a tight loop.',
     parameters: {
       prompt: { type: 'string', required: true, description: 'The requested new image or changes to the selected target.' },
       operation: { type: 'string', enum: ['generate', 'edit'], description: 'Use edit whenever modifying a selected image. Omission is legacy text generation only.' },
@@ -314,6 +315,7 @@ export function imageGenerateTool(ctx: Context, assets: OpenAICodexImageAssetSto
       }),
     },
     // Generation is deliberately exclusive: one prompt maps to one request batch.
+    timeoutMs: OPENAI_CODEX_IMAGE_REQUEST_TIMEOUT_MS + 15_000,
     isConcurrencySafe: () => false,
     finalizeContent: (_exec, result) => appendAbortNote(result),
     async execute(args, exec) {

@@ -15,14 +15,19 @@ export const OPENAI_CODEX_TERRA61_CONTEXT_LIMIT_SOURCE = 'https://github.com/ope
 /** GPT-6.2 defaults and override policy from the official Codex client, not API limits. */
 export const OPENAI_CODEX_GPT62_CONTEXT_LIMIT_SOURCE = 'https://github.com/openai/codex/blob/6c0cee502d215e5df2dd9a303cf2e252229c9e12/codex-rs/models-manager/models.json'
 
+/** GPT-6.3-Astra client context policy, not an endpoint capacity guarantee. */
+export const OPENAI_CODEX_ASTRA63_CONTEXT_LIMIT_SOURCE = 'https://github.com/openai/codex/blob/1e1d715641cf0f54eb2b7cc6402b5e4d6fc9027f/codex-rs/models-manager/models.json'
+
 /** Preserve historical provenance for existing models. */
 export function openAICodexContextLimitSource(id: string): string {
+  if (id === 'gpt-6.3-astra') return OPENAI_CODEX_ASTRA63_CONTEXT_LIMIT_SOURCE
   if (id === 'gpt-6.2-astra' || id === 'gpt-6.2-sol') return OPENAI_CODEX_GPT62_CONTEXT_LIMIT_SOURCE
   if (id === 'gpt-6.1-terra') return OPENAI_CODEX_TERRA61_CONTEXT_LIMIT_SOURCE
   return id === 'gpt-6.1-sol' ? OPENAI_CODEX_SOL61_CONTEXT_LIMIT_SOURCE : OPENAI_CODEX_CONTEXT_LIMIT_SOURCE
 }
 
 const CONFIGURATION_LIMITS: Readonly<Record<string, number>> = Object.freeze({
+  'gpt-6.3-astra': 872_000,
   'gpt-6.2-astra': 872_000,
   'gpt-6.2-sol': 872_000,
   'gpt-6.1-sol': 872_000,

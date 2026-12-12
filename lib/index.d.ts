@@ -282,7 +282,7 @@ export declare const OPENAI_CODEX_TRANSPORT_API_VERSION: 1;
 /** Stage-zero verified image-generation endpoint. */
 export declare const OPENAI_CODEX_IMAGE_GENERATION_URL = "https://chatgpt.com/backend-api/codex/images/generations";
 /** Network deadline covering the request and bounded response read. */
-export declare const OPENAI_CODEX_IMAGE_REQUEST_TIMEOUT_MS = 120000;
+export declare const OPENAI_CODEX_IMAGE_REQUEST_TIMEOUT_MS = 300000;
 /** Maximum accepted success-body size: 48 MiB. */
 export declare const OPENAI_CODEX_IMAGE_MAX_RESPONSE_BYTES: number;
 /** Maximum error-body size read and discarded: 64 KiB. */

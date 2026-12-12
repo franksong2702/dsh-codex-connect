@@ -1,7 +1,5 @@
 # Installation Runbook for CLI Agents
 
-**Published Alpha 18 for DSH Desktop `0.2.3-alpha.3`:** pin [`0.2.0-alpha.18`](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.18) for this exact host. The npm archive matches the M15 Desktop acceptance package and all 18 isolated host checks. npm `latest` remains Alpha 16. See [Official Desktop](#official-desktop).
-
 **Published Alpha 15:** [`0.2.0-alpha.15`](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.15) adds exact DSH `0.2.2-rc.3`, retaining all seventeen previous hosts. Authenticated retained-session recovery now recognizes rc.3 ownership; public Task and automatic delegation remain disabled. The public package matches the original release artifact and the package used by all eighteen isolated host checks byte-for-byte. See [the release and verification record](docs/release-notes/0.2.0-alpha.15.md). No daily Host upgrade is implied.
 
 **Historical Alpha 13:** [`0.2.0-alpha.13`](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.13) adds only exact stock DSH `0.2.2-rc.1`, retaining all fifteen prior Hosts. Registry version/alpha, matching source tag/prerelease and archive integrity have been independently verified. At publication, `latest` was Alpha 10. See the bilingual [release and verification record](docs/release-notes/0.2.0-alpha.13.md). No daily Host upgrade is implied.
@@ -14,7 +12,7 @@ The published Alpha 13 pairings on exact DSH `0.2.2-alpha.3` and `0.2.2-rc.1` re
 
 **Historical Alpha 10:** `0.2.0-alpha.10` adds only exact DSH `0.2.1-rc.3`, retaining the eleven previous pairings. Alpha 9 is not an rc.3 pairing. Public npm version/alpha, archive integrity and exact Git tag/prerelease have been independently verified; see the [publication record](#020-alpha10-verified-publication). The rc.3 upstream Git-source mapping remains unverified. Keyless checks do not establish real-account or Desktop acceptance.
 
-The verified default pair is Codex Connect `0.2.0-alpha.15` with DSH `0.2.2-rc.1`. The table lists verified pairs for published packages, including older hosts. For a new source build, use the support window in [the migration guide](MIGRATION.md#dsh-support-window).
+The verified default pair is Codex Connect `0.2.0-alpha.16` with DSH `0.2.2-rc.5` (Node `>=24.9.0`, Cordis `~4.1.0`). For GPT-6.3-Astra, use the optional [Alpha 19 prerelease](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.19), verified for text chat on DSH Web `0.2.2-rc.3`. The separate official Desktop `0.2.3-alpha.3` acceptance applies to [Alpha 18](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.18), not Alpha 19. The table lists verified pairs for published packages, including older hosts. For a new source build, use the support window in [the migration guide](MIGRATION.md#dsh-support-window).
 
 The exact DSH `0.2.1-alpha.1` adaptation is published in `0.2.0-alpha.2`. The earlier `0.2.0-alpha.1` artifact remains unchanged and rejects this host. See the [release notes](docs/release-notes/0.2.0-alpha.2.md) for scope and verification limits; keyless compatibility does not establish live-account acceptance.
 
@@ -64,6 +62,9 @@ Check `dsh --version` before changing the requested profile. Use `dsh --help` to
 | `0.2.2-rc.1` | `0.2.0-alpha.15` |
 | `0.2.2-rc.2` | `0.2.0-alpha.15` |
 | `0.2.2-rc.3` | `0.2.0-alpha.15` |
+| `0.2.2-rc.4` | `0.2.0-alpha.18` |
+| `0.2.2-rc.5` | `0.2.0-alpha.16` |
+| `0.2.3-alpha.2` | `0.2.0-alpha.18` |
 | `0.2.3-alpha.3` | `0.2.0-alpha.18` |
 
 If your exact DSH version is unknown or not listed, preserve the installed host, report that the combination is unverified, and verify it before making installation changes. A missing record does not prove incompatibility, and the catalog's latest verified DSH version is not the latest upstream release. Do not recommend upgrading or downgrading DSH merely to match a row. Investigate any specific failure and seek verification of the installed combination. Do not blindly install `dsh-codex-connect@alpha`: `alpha` is a moving tag, not a compatibility guarantee. Do not infer support for newer DSH versions from these rows.
@@ -72,7 +73,7 @@ Historical Alpha 5 includes exact DSH `0.2.1-alpha.4`, `0.2.1-alpha.5` and `0.2.
 
 `0.2.0-alpha.15` requires one consistent DSH plugin API version from the eighteen modern rows above; its direct runtime imports include `@deepseek-ai/schemastery` `3.18.4` and plugin-owned `@earendil-works/pi-ai` `0.85.1` so an isolated profile need not already provide them. The host adapter can own a different nested pi-ai version, as verified on DSH 0.2.0-rc.2. Node.js remains `^22.19.0 || >=24.0.0`. `0.2.0-alpha.15` does not support the older DSH rows. Alpha 4.41 remains the choice for DSH `0.1.2-rc.1` with pi-ai `^0.84.2`, or `0.1.5-alpha.1`, `0.1.5-rc.1`, and `0.1.5-rc.2` with pi-ai `0.85.1`. Mixed host versions and other DSH/pi-ai combinations remain unverified. Alpha 4.25 remains the verified choice for DSH `0.1.2-alpha.5`, Alpha 4.23 for DSH `0.1.2-alpha.2`, Alpha 4.21 for DSH `0.1.1-rc.2`, and Alpha 4.14 for DSH `0.1.0-rc.7`. Changing DSH is a separate operation requiring the user's explicit request; a plugin update request does not authorize it. The repository's `pnpm --silent run check:compatibility` remains a strict development/release dependency gate, not a recommendation to change a user's host.
 
-The local Alpha 16 candidate adds exact DSH `0.2.2-rc.4` and `0.2.2-rc.5`, with Cordis `^4.1.0` compatibility. The published DSH manifests for these two hosts require Node.js `>=24.9.0` and Cordis `~4.1.0`. Mount the built archive with `dsh plugin --profile web add file:/absolute/path/to/dsh-codex-connect-0.2.0-alpha.16.tgz` in the intended isolated profile. The table above lists published packages.
+Published Alpha 16 adds exact DSH `0.2.2-rc.4` and `0.2.2-rc.5`, with Cordis `^4.1.0` compatibility. The published DSH manifests for these two hosts require Node.js `>=24.9.0` and Cordis `~4.1.0`. For the default DSH rc.5 pairing, use `dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.16`. For the independently tested Astra 6.3 text preview on DSH Web rc.3, use `dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.19` instead. Neither command upgrades DSH or promotes an npm tag.
 
 Current source builds have seventeen exact DSH entries in `compatibility.json`, including `0.2.3-alpha.2` with Node.js `^24.22.3 || >=26.13.1` and Cordis `4.2.0-alpha.1`. This pairing is available from source builds. Source builds allow `>=0.2.2-rc.1 <0.3.0-0`, except for versions explicitly excluded in `compatibility.json`. Host and package-manager requirements still apply. Standard npm peer resolution can exclude a different patch's prerelease even when the DSH requirement admits it. A coherent in-range host without an exact verified entry can report `unverified-in-range`. An excluded host reports `known-bad`. Task ownership and recovery require exact verified host identities. The four retired source pairings remain valid with the published Alpha 15 package. See [the DSH support-window migration](MIGRATION.md#dsh-support-window) for the upgrade path. [Compatibility evidence](docs/agent-notes/dsh-range-admission.md)
 
@@ -267,11 +268,18 @@ Alpha 4.33 omits the `modelErrors` profile field required by RC model packages, 
 
 Desktop uses the same plugin package, but owns a separate `desktop` profile and its bundled runtime. Check the installed Desktop version against the exact host table above; a Web installation does not enable the plugin in Desktop. Do not replace Desktop's runtime or copy a Web profile over it.
 
-Install the exact published version using Desktop's own **Plugins** page or its bundled CLI. For DSH `0.2.3-alpha.3` on macOS, use the following commands for the verified Alpha 18 pairing. For a different host, substitute the exact version from the table.
+Install the exact published version using Desktop's own **Plugins** page or its bundled CLI. For the verified official DSH `0.2.3-alpha.3` macOS pairing, use:
 
 ```sh
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" --version
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-codex-connect@0.2.0-alpha.18
+```
+
+For an older host whose matching table row is Alpha 15, use that exact version instead:
+
+```sh
+"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" --version
+"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-codex-connect@0.2.0-alpha.15
 ```
 
 Start Desktop once to initialize its profile and fully quit it before CLI package operations. Use the intended `DSH_HOME`; do not inherit an unrelated Web instance's home. Preserve profile patches, default models, optional capabilities and OAuth state. Reopen Desktop after installing. Its Plugins page can enable an installed but inactive bundle; a dependency entry alone is not proof of activation.
