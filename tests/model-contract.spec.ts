@@ -17,6 +17,7 @@ describe('model-specific configuration ceilings', () => {
     }
   })
   it.each([
+    ['gpt-6.3-astra', 272_000, 872_000],
     ['gpt-6.2-sol', 500_000, 872_000],
     ['gpt-6.2-astra', 272_000, 872_000],
     ['gpt-6-astra', 272_000, 872_000],
