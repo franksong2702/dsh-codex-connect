@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { LlmAdapter, createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@deepseek-ai/dsh-llm'
-import { SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import { AtomicTaskDocumentStore, taskIdentity } from '../src/adaptive-task-store.ts'
 import { setup, cleanupRecoveryFixtures, model } from './adaptive-task-recovery-setup.ts'
 afterEach(async () => { vi.restoreAllMocks(); await cleanupRecoveryFixtures() })
@@ -50,8 +50,10 @@ it.each(['caller', 'another live agent'])('rc2 missing host session refuses disp
 })
 async function separateObserver(f: Awaited<ReturnType<typeof setup>>, seeded = false) {
   const source = f.agent
+  const seed = seeded ? source.session.snapshotEvents() : undefined
   const observer = (await f.ctx.agents.create({
     sessionId: SessionId('plugin-owned-observer'),
+    ...(seed === undefined ? {} : { seed, inheritedEventCount: SessionLogOffset(seed.length) }),
     meta: { parentSession: source.id, isSeeded: seeded },
     agentOptions: { provider: 'openai-codex', model },
   })).agent
