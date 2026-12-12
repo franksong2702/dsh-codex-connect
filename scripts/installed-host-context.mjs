@@ -5,6 +5,20 @@ import { pathToFileURL } from 'node:url'
 
 const from = (anchor, specifier) => import(pathToFileURL(createRequire(anchor).resolve(specifier)).href)
 
+// The installed SDK split its session log contracts from the actual store.
+async function installedHostModule(anchor, specifier) {
+  const module = await from(anchor, specifier)
+  if (specifier !== '@deepseek-ai/dsh-session' || module.default !== undefined) return module
+  const req = createRequire(anchor)
+  const sessionVersion = req('@deepseek-ai/dsh-session/package.json').version
+  const storeVersion = req('@deepseek-ai/dsh-session-store/package.json').version
+  if (!sessionVersion || storeVersion !== sessionVersion) throw new Error('Installed session SDK and session store versions do not match')
+  const store = await from(anchor, '@deepseek-ai/dsh-session-store')
+  if (typeof store.default !== 'function' || typeof store.Session !== 'function') throw new Error('Installed session store does not provide the Host session plugin')
+  return { ...module, default: store.default, Session: store.Session }
+}
+
+
 /** Select the official execution plugin for the installed Tools service. */
 export function installedToolPlugin(tools, mode) {
   if (typeof tools.setRoot === 'function') return `@deepseek-ai/dsh-tool-registry-${mode}`
@@ -17,6 +31,15 @@ export async function ensureNativeToolExecution(ctx, importHost) {
   const specifier = installedToolPlugin(ctx.tools, 'native')
   if (specifier === undefined) return false
   await ctx.plugin(await importHost(specifier))
+  return true
+}
+
+/** Mount the Host persistence-backed session data service only where the SDK requires it. */
+export async function ensureInstalledSessionData(ctx, importHost, projections) {
+  if (!Array.isArray(projections.inject) || !projections.inject.includes('sessionData')) return false
+  const { default: SessionData } = await importHost('@deepseek-ai/dsh-session-data-persisted')
+  if (typeof SessionData !== 'function') throw new Error('Installed SDK requires its persisted session data service')
+  await ctx.plugin(SessionData)
   return true
 }
 
@@ -44,7 +67,7 @@ export async function createInstalledHostContext(profilePackagePath, hostPackage
   }
   return {
     ctx,
-    importHost: specifier => from(hostPath, specifier),
+    importHost: specifier => installedHostModule(hostPath, specifier),
     importProfile: specifier => from(profilePath, specifier),
   }
 }

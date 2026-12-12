@@ -2,15 +2,21 @@
 import { isDeepStrictEqual } from 'node:util'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { compactCheckpointSource, isCompactCheckpointSource } from '@deepseek-ai/dsh-compaction'
-import { foldSurface } from '@deepseek-ai/dsh-session/surface'
+import { resolveCheckpointFolder } from './checkpoint-surface.ts'
 import { decodeNativeCompactionCheckpoint } from './native-compaction.ts'
 import { taskFailure } from './adaptive-task-store.ts'
 
 const PREAMBLE = 'This is an automatically generated checkpoint condensing an earlier span of the conversation to free up context. Treat the captured context as established background and build on it without restating it. Continue the task directly from the messages that follow, without acknowledging this checkpoint.'
 const fail = (): never => taskFailure('TASK_HANDOFF_HISTORY_UNSUPPORTED')
 
+let folder: ReturnType<typeof resolveCheckpointFolder> | undefined
+
+function checkpointFolder(): ReturnType<typeof resolveCheckpointFolder> {
+  try { return folder ??= resolveCheckpointFolder() } catch { return fail() }
+}
+
 export function taskCheckpointValidator(session: Session, events: readonly SessionEvent[]) {
-  const folded = foldSurface(events)
+  const folded = checkpointFolder()(events)
   if (folded.replacements.length !== session.surface.replaceGeneration
     || !isDeepStrictEqual(folded.nodes, [...session.surface.nodes])) fail()
   const replacements = new Map(folded.replacements.map(item => [item.seq, item]))

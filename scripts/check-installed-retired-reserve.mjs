@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, isAbsolute } from 'node:path'
 import { createHash } from 'node:crypto'
 import { zstdDecompressSync } from 'node:zlib'
-import { ensureNativeToolExecution } from './installed-host-context.mjs'
+import { ensureNativeToolExecution, ensureInstalledSessionData } from './installed-host-context.mjs'
 
 /** Packed plugin retirement/migration checks; synthetic account and HTTP only, no tool body. */
 export async function checkInstalledRetiredReserve(importHost, CodexConnect) {
@@ -53,9 +53,11 @@ export async function checkInstalledRetiredReserve(importHost, CodexConnect) {
     const oldContents = JSON.stringify({ version: 1, identityKey: 'a'.repeat(64), ordinary: { provider: 'openai-codex', model: 'gpt-5.6-luna' } })
     await writeFile(oldFile, oldContents)
     await credentials.modify('openai-codex', async () => ({ type: 'oauth', access: 'e30.' + Buffer.from(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: 'fixture', chatgpt_user_id: 'fixture-user' } })).toString('base64url') + '.fixture', refresh: 'fixture', accountId: 'fixture', expires: Date.now() + 3600000 }))
-    for (const plugin of [Llm, Sessions, Projections, Prompt, Tools, Agents]) await ctx.plugin(plugin)
+    for (const plugin of [Llm, Sessions]) await ctx.plugin(plugin)
+    await ensureInstalledSessionData(ctx, importHost, Projections)
+    for (const plugin of [Projections, Prompt, Tools, Agents]) await ctx.plugin(plugin)
     await ensureNativeToolExecution(ctx, importHost)
-    await ctx.plugin(Loop, { agents: [] })
+    await ctx.plugin(Loop)
     await ctx.plugin(CodexConnect, { enableReserveFallback: true })
     assert.equal(CodexConnect.resolveOpenAICodexSettings({ enableReserveFallback: true }).enableReserveFallback, false)
     assert.equal((await ctx.llm.listModels('openai-codex')).some(model => model.id === 'gpt-reserve'), false)

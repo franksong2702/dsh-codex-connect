@@ -70,7 +70,11 @@ function isCompactionInstructionMessage(message: RequestMessage | undefined): bo
   if (message === undefined || message.role !== 'user' || 'id' in message) return false
   return message.content.length === 1
     && isTextBlock(message.content[0])
-    && message.content[0].text.startsWith('You are now acting as a compaction engine for this AI coding assistant.')
+    && (
+      message.content[0].text.startsWith('You are now acting as a compaction engine for this AI coding assistant.')
+      // DSH 0.3 introduced this exact Host-authored directive; typed purpose remains mandatory.
+      || message.content[0].text.startsWith('You are performing a CONTEXT CHECKPOINT COMPACTION. Create a handoff summary for another LLM that will resume the task.')
+    )
 }
 
 function validateNativeItems(value: unknown): readonly unknown[] {

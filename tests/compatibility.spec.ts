@@ -234,8 +234,7 @@ describe('compatibility contract', () => {
     } })).toMatchObject({ status: 'unverified', node: { supported: SUPPORTED_NODE_RANGE, status: 'compatible' } })
   })
 
-  it('applies the DSH 0.2.3-alpha.2 Node engines to a coherent installed host', () => {
-    const version = '0.2.3-alpha.2'
+  it.each(['0.2.3-alpha.2', '0.3.0-alpha.1'])('applies the DSH %s Node engines to a coherent installed host', version => {
     const packageVersions = {
       ...compatiblePackages,
       '@deepseek-ai/dsh-llm': version,

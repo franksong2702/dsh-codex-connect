@@ -308,6 +308,28 @@ describe('native compaction request routing', () => {
     expect(String((content[0] as { text: string }).text)).toContain('dsh-codex-connect-native-compaction-v1')
   })
 
+  it.each([true, false])('uses the DSH 0.3 instruction only with typed compaction intent (%s)', async typed => {
+    const ctx = await fixture()
+    const wires: Record<string, unknown>[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_input: unknown, init?: RequestInit) => {
+      if (init === undefined) throw new Error('missing request init')
+      wires.push(requestJson(init))
+      return typed ? nativeResponse() : ordinaryResponse('ordinary')
+    }))
+    const result = await collect(ctx, {
+      ...(typed ? { purpose: 'compaction' as const } : {}),
+      sessionId: 'dsh-03-compaction' as never,
+      messages: [
+        createUserMessage({ content: [{ type: 'text', text: 'Preserve this.' }], source: { kind: 'user' } }),
+        { role: 'user', content: [{ type: 'text', text: 'You are performing a CONTEXT CHECKPOINT COMPACTION. Create a handoff summary for another LLM that will resume the task.' }] },
+      ],
+    })
+    expect(result.finish).toEqual({ kind: 'stop' })
+    expect(wires).toHaveLength(1)
+    const input = wires[0]?.input
+    expect(Array.isArray(input) && input.some(item => item.type === 'compaction_trigger')).toBe(typed)
+  })
+
   it('falls back to the unchanged Harness summary request after native rejection', async () => {
     const ctx = await fixture()
     const wires: Record<string, unknown>[] = []
