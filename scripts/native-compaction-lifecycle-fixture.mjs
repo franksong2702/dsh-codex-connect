@@ -1,5 +1,5 @@
 import { selectPersistencePlugin } from './persistence-plugin-fixture.mjs'
-import { ensureNativeToolExecution } from './installed-host-context.mjs'
+import { ensureNativeToolExecution, ensureInstalledSessionData } from './installed-host-context.mjs'
 /** Offline lifecycle fixture shared by source tests and fresh-process installed-host checks. */
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -132,9 +132,11 @@ export async function runNativeLifecyclePhase(phase, { root, importHost, plugin,
       refresh: 'synthetic-refresh', accountId: 'synthetic-account', expires: Date.now() + 3_600_000,
     }))
     ctx = new Context()
-    for (const module of [llm, sessions, projections, system, tools, agents]) await ctx.plugin(module.default)
+    for (const module of [llm, sessions]) await ctx.plugin(module.default)
+    await ensureInstalledSessionData(ctx, importHost, projections.default)
+    for (const module of [projections, system, tools, agents]) await ctx.plugin(module.default)
     await ensureNativeToolExecution(ctx, importHost)
-    await ctx.plugin(loop.default, { agents: [] })
+    await ctx.plugin(loop.default)
     await ctx.plugin(meter.default)
     await ctx.plugin(selectPersistencePlugin(persistence), { root: join(root, 'sessions'), compression, packChunks: true })
     await ctx.plugin(compaction.default, { auto: false })

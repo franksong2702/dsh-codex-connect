@@ -32,7 +32,7 @@ describe('installation version guidance', () => {
 
   it('retires the four oldest source pairings', async () => {
     const declared = JSON.parse(await readFile(new URL('../compatibility.json', import.meta.url), 'utf8'))
-    expect(declared.dshPluginApi.versions).toEqual([...alpha17Hosts, '0.2.3-alpha.3'])
+    expect(declared.dshPluginApi.versions).toEqual([...alpha17Hosts, '0.2.3-alpha.3', '0.3.0-alpha.1'])
   })
 
   it('preserves historical pairings including the first rc.5 support', () => {

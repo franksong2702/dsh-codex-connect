@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { getInstalledBrowserResponse as get, issueInstalledBrowserCookie } from './installed-browser-auth.mjs'
-import { ensureNativeToolExecution } from './installed-host-context.mjs'
+import { ensureNativeToolExecution, ensureInstalledSessionData } from './installed-host-context.mjs'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64')
 const PREFIX = 'codex-connect-image-result-v1:'
@@ -30,7 +30,7 @@ export function imageRuntimeService(manifest, separatePtc) {
 /** Exercise the packed image tool and real PTC bridge; provider, preview store and code execution are synthetic. */
 export async function checkInstalledImages(importHost, CodexConnect, toolsManifest, separatePtc) {
   const runtimeKey = imageRuntimeService(toolsManifest, separatePtc)
-  const [{ Context }, llm, { default: Sessions, SessionId },
+  const [{ Context }, llm, { default: Sessions, SessionId, SessionLogOffset },
     { default: Projections }, { default: Prompt }, { default: Tools, defineTool },
     { default: Agents }, { default: Loop }] = await Promise.all([
     '@deepseek-ai/cordis', '@deepseek-ai/dsh-llm', '@deepseek-ai/dsh-session',
@@ -85,12 +85,14 @@ export async function checkInstalledImages(importHost, CodexConnect, toolsManife
         return { value: await tools.functions.codex_connect_image_generate(args), logs: [], output: [] }
       },
     })
-    for (const plugin of [Llm, Sessions, Projections, Prompt]) await ctx.plugin(plugin)
+    for (const plugin of [Llm, Sessions]) await ctx.plugin(plugin)
+    await ensureInstalledSessionData(ctx, importHost, Projections)
+    for (const plugin of [Projections, Prompt]) await ctx.plugin(plugin)
     // Mixed mode was retired in alpha.2; exercise native and scoped PTC separately.
     await ctx.plugin(Tools, separatePtc === undefined ? { mode: 'native' } : {})
     await ensureNativeToolExecution(ctx, importHost)
     await ctx.plugin(Agents)
-    await ctx.plugin(Loop, { agents: [] })
+    await ctx.plugin(Loop)
     await ctx.plugin(CodexConnect, { enableImageGeneration: true })
     await new Promise(resolve => setImmediate(resolve))
     ctx.openaiCodexTransport.generateImages = async () => {
@@ -123,9 +125,18 @@ export async function checkInstalledImages(importHost, CodexConnect, toolsManife
       ctx.llm.registerAdapter(['synthetic-images'], new ScriptedImages())
       ctx.on('tools/result', (exec, result) => { outcomes.set(exec.callId, result) }, { global: true })
     }
-    const agent = await ctx.agentLoop.create(SessionId('image-fixture'), {
-      provider: separatePtc === undefined ? 'openai-codex' : 'synthetic-images', model: 'gpt-6-astra',
-    }, { cwd: directory })
+    const fixtureModel = { provider: separatePtc === undefined ? 'openai-codex' : 'synthetic-images', model: 'gpt-6-astra' }
+    const agent = await ctx.agentLoop.create(SessionId('image-fixture'), fixtureModel, { cwd: directory })
+    const forkFixture = async id => {
+      if (typeof ctx.sessions.fork === 'function') return ctx.sessions.fork(agent.session, undefined, SessionId(id))
+      const seed = agent.session.snapshotEvents()
+      const { agent: child } = await ctx.agents.create({
+        sessionId: SessionId(id), seed, inheritedEventCount: SessionLogOffset(seed.length),
+        meta: { parentSession: agent.session.id, isSeeded: true }, agentOptions: fixtureModel,
+      })
+      assert.deepEqual(child.session.snapshotEvents().slice(0, seed.length), seed)
+      return child.session
+    }
     const executeStandalone = async (owner, name, args, callId) => {
       if (separatePtc === undefined) return ctx.tools.execute({ agent: owner, name, arguments: args, callId, signal: new AbortController().signal })
       const batch = await ctx.tools.execute({ agent: owner, calls: [{ type: 'tool-call', id: callId, name, arguments: JSON.stringify(args) }], signal: new AbortController().signal })
@@ -144,7 +155,7 @@ export async function checkInstalledImages(importHost, CodexConnect, toolsManife
     const direct = await execute('codex_connect_image_generate', { prompt: 'fixture' }, 'direct-image')
     assert.equal(direct.isError, false, JSON.stringify(direct))
     assert.equal(direct.meta.kind, 'codex-connect-images')
-    const earlierFork = await ctx.sessions.fork(agent.session, undefined, SessionId('image-earlier-fork'))
+    const earlierFork = await forkFixture('image-earlier-fork')
     const restoreNative = separatePtc === undefined ? agent.ctx.tools.presentAs('ptc')
       : await agent.ctx.plugin(await importHost(separatePtc.name)).then(fiber => async () => {
         await fiber.dispose()
@@ -173,7 +184,7 @@ export async function checkInstalledImages(importHost, CodexConnect, toolsManife
     const original = await download(agent.session.id, image.original.assetId)
     assert.equal(original.status, 200)
     assert.deepEqual(original.body, PNG)
-    const fork = await ctx.sessions.fork(agent.session, undefined, SessionId('image-inherited-fork'))
+    const fork = await forkFixture('image-inherited-fork')
     const inherited = await download(fork.id, image.original.assetId)
     assert.equal(inherited.status, 200)
     assert.deepEqual(inherited.body, PNG)
@@ -194,7 +205,7 @@ export async function checkInstalledImages(importHost, CodexConnect, toolsManife
     assert.deepEqual(editedMeta.edit, { target: editArgs.target, references: [] })
     const editedOriginal = editedMeta.images[0].original
     assert.notEqual(editedOriginal.assetId, image.original.assetId)
-    const editFork = await ctx.sessions.fork(agent.session, undefined, SessionId('image-edited-fork'))
+    const editFork = await forkFixture('image-edited-fork')
     const inheritedEdit = await download(editFork.id, editedOriginal.assetId)
     assert.equal(inheritedEdit.status, 200)
     assert.deepEqual(inheritedEdit.body, PNG)
@@ -222,7 +233,7 @@ export async function checkInstalledImages(importHost, CodexConnect, toolsManife
     ctx.tools.register(defineTool({ name: 'compatibility_image_echo', description: 'Synthetic image handle fixture',
       parameters: {}, output: { schema: { type: 'object', additionalProperties: false, properties: {} },
         render: () => bridgeContent }, async execute() { return {} } }))
-    const bridgeSession = ctx.sessions.create(SessionId('image-handle-fixture'))
+    const bridgeSession = separatePtc === undefined ? ctx.sessions.create(SessionId('image-handle-fixture')) : undefined
     let bridgeIndex = 0
     const bridgeExecute = async provider => {
       const owner = separatePtc === undefined
