@@ -195,7 +195,7 @@ describe('compatibility contract', () => {
       }
       expect(evaluateCompatibility({ nodeVersion, packageVersions: { ...packages, [name]: undefined } }).status).toBe('unknown')
     }
-    for (const version of ['0.2.2-alpha.1', '0.2.2-alpha.2', '0.2.2-alpha.4', '0.3.0-rc.1']) {
+    for (const version of ['0.2.2-alpha.1', '0.2.2-alpha.2', '0.2.2-alpha.4', '0.3.0-rc.2']) {
       expect(evaluateCompatibility({ nodeVersion, packageVersions: {
         ...packages, ...Object.fromEntries(names.map(name => [name, version])),
       } }).status).toBe('unverified')
@@ -234,7 +234,7 @@ describe('compatibility contract', () => {
     } })).toMatchObject({ status: 'unverified', node: { supported: SUPPORTED_NODE_RANGE, status: 'compatible' } })
   })
 
-  it.each(['0.2.3-alpha.2', '0.3.0-alpha.1'])('applies the DSH %s Node engines to a coherent installed host', version => {
+  it.each(['0.2.3-alpha.2', '0.3.0-alpha.1', '0.3.0-rc.1'])('applies the DSH %s Node engines to a coherent installed host', version => {
     const packageVersions = {
       ...compatiblePackages,
       '@deepseek-ai/dsh-llm': version,
