@@ -66,6 +66,7 @@ Check `dsh --version` before changing the requested profile. Use `dsh --help` to
 | `0.2.2-rc.5` | `0.2.0-alpha.16` |
 | `0.2.3-alpha.2` | `0.2.0-alpha.18` |
 | `0.2.3-alpha.3` | `0.2.0-alpha.18` |
+| `0.3.0-rc.2` | `0.2.0-alpha.21` |
 
 If your exact DSH version is unknown or not listed, preserve the installed host, report that the combination is unverified, and verify it before making installation changes. A missing record does not prove incompatibility, and the catalog's latest verified DSH version is not the latest upstream release. Do not recommend upgrading or downgrading DSH merely to match a row. Investigate any specific failure and seek verification of the installed combination. Do not blindly install `dsh-codex-connect@alpha`: `alpha` is a moving tag, not a compatibility guarantee. Do not infer support for newer DSH versions from these rows.
 
@@ -263,6 +264,24 @@ Alpha 4.33 omits the `modelErrors` profile field required by RC model packages, 
    Alpha 4.25 offers the same account actions in **Settings → Models → Openai-Codex**, plus a shared **More settings** dialog for model visibility, proxy, search, image, context-budget, and Auto-review controls. The original Plugin settings entry remains available; neither entry automatically starts login or changes model/search defaults.
 
    When signed out, select **Authorize**. When signed in, use **Sign out** or **View quota**; use **More settings** for plugin options. If authorization is abandoned, use **Reopen authorization** or **Cancel sign-in** and retry; cancellation does not delete an existing account. Pending authorization expires after 10 minutes by default (`oauthTimeoutMs` in plugin configuration, applied on load).
+
+### DSH 0.3.0-rc.2
+
+Pin the published [Codex Connect Alpha 21](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.21). Alpha 20 is not admitted on this host. npm `latest` remains unchanged; use the exact package version.
+
+For official macOS Desktop, quit DeepSeek Harness completely, use its bundled CLI, and reopen it after installation:
+
+```sh
+"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-codex-connect@0.2.0-alpha.21 --ignore-scripts
+```
+
+For Web, use the rc.2 CLI with your existing profile:
+
+```sh
+dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.21 --ignore-scripts
+```
+
+The public npm package was installed over Alpha 20 in a disposable rc.2 Desktop profile. The plugin loaded and its model settings rendered. This check does not imply real-account acceptance or an upgrade of your existing installation.
 
 ### Official Desktop
 

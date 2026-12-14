@@ -26,6 +26,8 @@ On this exact DSH version, `dsh-codex-connect@latest` resolved to Alpha 16 and p
 
 Replace `web` with your existing profile name and start Harness with that same profile. From a DSH source checkout, prefix the commands with `pnpm`.
 
+**Already on DSH `0.3.0-rc.2`?** Pin [Codex Connect Alpha 21](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.21) instead of `@latest`. Follow the [exact Desktop or Web instructions](INSTALL.md#dsh-030-rc2). You do not need to reinstall DSH.
+
 **Trying Astra 6.3?** [Alpha 19](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.19) was verified for live text chat on DSH Web `0.2.2-rc.3`. Use the exact version, `dsh-codex-connect@0.2.0-alpha.19`, and select GPT-6.3-Astra manually after authorizing.
 
 **Official Desktop `0.2.3-alpha.3`:** choose the independently tested [Alpha 18](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.18) in Plugins; see the [Desktop steps](INSTALL.md#official-desktop). Neither preview pair changes npm `latest`.

@@ -26,6 +26,8 @@ dsh web
 
 将 `web` 替换为现有 profile 名，启动 Harness 时也使用同一个 profile。从 DSH 源码目录执行时，请在命令前加 `pnpm`。
 
+**已在用 DSH `0.3.0-rc.2`？** 请固定安装 [Codex Connect Alpha 21](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.21)，不要用 `@latest`。见 [Desktop 和 Web 安装步骤](../INSTALL.md#dsh-030-rc2)，无需重装 DSH。
+
 **想试 Astra 6.3？** [Alpha 19](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.19) 在 DSH Web `0.2.2-rc.3` 上实测了文本问答。使用精确版本 `dsh-codex-connect@0.2.0-alpha.19`，授权后手动选 GPT-6.3-Astra。
 
 **官方 Desktop `0.2.3-alpha.3`：** 在「插件」中选择已实测的 [Alpha 18](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.18)，见[桌面安装步骤](../INSTALL.md#official-desktop)。这两种预览组合都不改变 npm `latest`。
