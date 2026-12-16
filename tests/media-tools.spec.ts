@@ -11,6 +11,7 @@ import { registerMediaTools } from '../src/media-tools.ts'
 
 let ctx: Context
 let workspace: string
+let lifetime: AbortController
 const approve = vi.fn(async () => 'allowed-once')
 const analyze = vi.fn(async () => 'Three sounds')
 const options = { question: 'Describe this clip', source: 'clip.mp4' }
@@ -23,7 +24,8 @@ beforeEach(async () => {
   await ctx.plugin(ToolRuntime, { mode: 'native' })
   await ctx.plugin(LocalFileSystem, { cwd: workspace })
   ctx.provide('approval', { request: approve } as never)
-  registerMediaTools(ctx, analyze)
+  lifetime = new AbortController()
+  registerMediaTools(ctx, analyze, lifetime.signal)
   await writeFile(join(workspace, 'clip.mp4'), '0000ftypisom')
   await writeFile(join(workspace, 'sound.WAV'), 'RIFF0000WAVE')
 })
@@ -48,6 +50,15 @@ it('asks before reading and sends no media on rejection', async () => {
   const result = await execute('inspect_video_segment', { ...options, start: 1, end: 2 })
   expect(result.isError).toBe(true)
   expect(approve).toHaveBeenCalledWith(expect.objectContaining({ reason: expect.stringMatching(/entire file.*OpenAI.*connector.*subscription/u) }))
+  expect(read).not.toHaveBeenCalled()
+  expect(analyze).not.toHaveBeenCalled()
+})
+
+it('cannot use a stale approval after media analysis has been disabled', async () => {
+  const read = vi.spyOn(ctx.fs, 'readBytes')
+  approve.mockImplementationOnce(async () => { lifetime.abort(); return 'allowed-once' })
+  expect((await execute('read_video', options)).isError).toBe(true)
+  expect(approve).toHaveBeenCalledOnce()
   expect(read).not.toHaveBeenCalled()
   expect(analyze).not.toHaveBeenCalled()
 })

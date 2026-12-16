@@ -1,6 +1,6 @@
 # Astra media analysis
 
-Set `enableMediaTools: true` in the Codex Connect plugin configuration and reload the plugin. Omit it or set it to `false` and reload to disable all three tools. The default is off. The DSH tools and filesystem services must be available.
+In **Codex Connect → Capabilities → Astra media**, select **Enable audio and video analysis** and **Save changes**. Clear the same checkbox and save to remove all three tools and cancel pending requests. This profile setting (`enableMediaTools`) is off by default. Changing it does not change the chat model or send any media. The DSH tools and filesystem services must be available.
 
 Sign in once through Codex Connect. Calls use the active subscription and consume its usage allowance. No Codex CLI, desktop app, second login, API key, local decoder or extra package is needed. The account must have access to `gpt-6.3-astra`; video also requires [OpenAI Video Understanding](https://help.openai.com/en/articles/20001708-analyze-uploaded-videos-with-video-understanding). Availability can vary by account or workspace.
 
@@ -10,7 +10,7 @@ Sign in once through Codex Connect. Calls use the active subscription and consum
 | `read_video` | `{"source":"clip.mp4","question":"When do the colors change?"}` | First 8 seconds or less, default 3 fps. |
 | `inspect_video_segment` | `{"source":"clip.mp4","start":1,"end":2,"fps":8,"question":"What can you see and hear?"}` | Seconds, start inclusive and end exclusive, default 12 fps. |
 
-Use a regular file under the session workspace, not a URL or symlink. Video limits: MP4/WebM ≤128 MiB, integer 1–30 fps, at most 60 requested samples (duration × fps), requested short side 240 pixels. For `read_video`, the budget uses all 8 seconds before the duration is known. Use a shorter explicit segment for higher rates. The question is limited to 2,000 characters. The service may impose tighter limits.
+Use a regular workspace file or attach a file in this conversation. For an attachment, use the exact saved read-only path supplied by DSH. The connector checks it against a user attachment in the active conversation and verifies the size and digest. Reattach if the original message is no longer available. URLs and symlinks are not supported. Video limits: MP4/WebM ≤128 MiB, integer 1–30 fps, at most 60 requested samples (duration × fps), requested short side 240 pixels. For `read_video`, the budget uses all 8 seconds before the duration is known. Use a shorter explicit segment for higher rates. The question is limited to 2,000 characters. The service may impose tighter limits.
 
 ## Privacy and behavior
 

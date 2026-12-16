@@ -25,11 +25,11 @@ it('requires opt-in, authenticates as the connector and fails before upload with
     ctx.provide('approval', { request: async () => 'allowed-once' } as never)
     const names = ['read_audio', 'read_video', 'inspect_video_segment']
     const off = await ctx.plugin(Codex, {})
-    expect(Codex.Config({}).enableMediaTools).toBe(false)
+    expect(Codex.Config({}).enableMediaTools.get()).toBe(false)
     for (const name of names) expect(ctx.tools.get(name)).toBeUndefined()
     await off.dispose()
     const on = await ctx.plugin(Codex, { enableMediaTools: true })
-    for (const name of names) expect(ctx.tools.get(name)).toBeDefined()
+    await vi.waitFor(() => { for (const name of names) expect(ctx.tools.get(name)).toBeDefined() })
     expect(fetch).not.toHaveBeenCalled()
     const store = new Codex.OpenAICodexCredentialStore()
     await store.modify(Codex.OPENAI_CODEX_PROVIDER, async () => ({ type: 'oauth', access: 'synthetic', refresh: 'fixture', accountId: 'fixture', expires: Date.now() + 3600000 }))

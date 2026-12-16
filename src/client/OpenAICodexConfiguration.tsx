@@ -112,6 +112,7 @@ const CONFIG_FIELDS = [
   'enableNewSubagentFastMode',
   'enableNativeCompaction',
   'proxyUrl',
+  'enableMediaTools',
   'enableImageTool',
   'enableImageGeneration',
   'imageModelHint',
@@ -952,6 +953,22 @@ export function OpenAICodexConfiguration({ scope, t, activeModule, panelIdPrefix
             />
             <span style={bodyStyle}>{t('imageModelHintHelp')}</span>
           </label>
+          <div role="group" aria-labelledby={`${panelPrefix}-media-heading`} style={fieldsetStyle}>
+            <h4 id={`${panelPrefix}-media-heading`} style={headingStyle}>{t('mediaHeading')}</h4>
+            <label style={toggleRowStyle}>
+              <input
+                type="checkbox"
+                aria-labelledby={`${panelPrefix}-media-label`}
+                aria-describedby={`${panelPrefix}-media-help`}
+                checked={draft.enableMediaTools}
+                onChange={event => { update('enableMediaTools', event.currentTarget.checked) }}
+              />
+              <span style={toggleCopyStyle}>
+                <span id={`${panelPrefix}-media-label`} style={labelStyle}>{t('enableMediaTools')}</span>
+                <span id={`${panelPrefix}-media-help`} style={bodyStyle}>{t('enableMediaToolsHelp')}</span>
+              </span>
+            </label>
+          </div>
           <label style={toggleRowStyle}>
             <input
               type="checkbox"

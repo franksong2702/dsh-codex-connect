@@ -518,6 +518,33 @@ describe('OpenAI Codex Plugin configuration card', () => {
     expect(reloaded.checked).toBe(true)
   })
 
+  it.each([['en', en], ['zh', zh]] as const)('discloses full Astra uploads and saves only the media opt-in in %s', async (_language, copy) => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(modelCatalogFixture([{ id: 'gpt-6.3-astra', name: 'GPT-6.3 Astra' }]))))
+    const { scope, mutate } = settingsScopeFixture()
+    const mount = () => render(<OpenAICodexConfiguration scope={scope} t={key => copy[key]} activeModule="capabilities" />)
+    const first = mount()
+    const group = screen.getByRole('group', { name: copy.mediaHeading })
+    const toggle = within(group).getByRole('checkbox', { name: copy.enableMediaTools, description: copy.enableMediaToolsHelp }) as HTMLInputElement
+    expect(toggle.checked).toBe(false)
+    expect(copy.enableMediaToolsHelp).toMatch(/entire file|整个文件/)
+    fireEvent.click(toggle)
+    fireEvent.click(screen.getByRole('button', { name: copy.discard }))
+    expect(toggle.checked).toBe(false)
+    expect(mutate).not.toHaveBeenCalled()
+    fireEvent.click(toggle)
+    fireEvent.click(screen.getByRole('button', { name: copy.save }))
+    await screen.findByText(copy.settingsSaved)
+    expect(mutate).toHaveBeenCalledExactlyOnceWith([{ op: 'set', path: ['enableMediaTools'], value: true }], 0)
+    first.unmount()
+    mount()
+    const reloaded = screen.getByRole('checkbox', { name: copy.enableMediaTools }) as HTMLInputElement
+    expect(reloaded.checked).toBe(true)
+    fireEvent.click(reloaded)
+    fireEvent.click(screen.getByRole('button', { name: copy.save }))
+    await screen.findByText(copy.settingsSaved)
+    expect(scope.getSnapshot().value).toEqual(DEFAULT_OPENAI_CODEX_SETTINGS)
+  })
+
   it('stages, saves, reloads, discards, and disables Codex native context management', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(modelCatalogFixture([{ id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' }]))))
     const { scope, mutate } = settingsScopeFixture()

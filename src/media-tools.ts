@@ -5,6 +5,7 @@ import type {} from '@deepseek-ai/dsh-fs'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { ToolDefinition, ToolExecution } from '@deepseek-ai/dsh-tools'
 import type { MediaRequest } from './media-analysis.ts'
+import { readMediaAttachment } from './media-attachment.ts'
 
 const names = ['read_audio', 'read_video', 'inspect_video_segment'] as const
 type Name = typeof names[number]
@@ -36,10 +37,15 @@ async function loadMedia(ctx: Context, exec: ToolExecution, source: string, audi
   const { signal } = exec
   const path = resolve(cwd, source)
   const rel = relative(cwd, path)
-  if (!rel || isAbsolute(rel) || rel === '..' || rel.startsWith(`..${sep}`)) throw new Error('Outside the session workspace')
   const extension = extname(path).toLowerCase()
   if (!(audio ? ['.wav', '.mp3', '.m4a', '.ogg'] : ['.mp4', '.webm']).includes(extension)) throw new Error('Unsupported media extension')
   const limit = (audio ? 32 : 128) * 1024 * 1024
+  if (!rel || isAbsolute(rel) || rel === '..' || rel.startsWith(`..${sep}`)) {
+    if (!rel || !isAbsolute(source) || path !== source) throw new Error('Outside the session workspace')
+    const bytes = await readMediaAttachment(ctx, exec, source, limit)
+    if (!matchesHeader(bytes, extension)) throw new Error('Media header does not match extension')
+    return { bytes, extension }
+  }
   const root = await ctx.fs.resolve(cwd, { signal })
   let part = cwd
   for (const component of rel.split(sep)) {
@@ -58,14 +64,14 @@ async function loadMedia(ctx: Context, exec: ToolExecution, source: string, audi
   return { bytes, extension }
 }
 
-function mediaTool(ctx: Context, name: Name, analyze: Analyze): ToolDefinition {
+function mediaTool(ctx: Context, name: Name, analyze: Analyze, lifetime?: AbortSignal): ToolDefinition {
   const audio = name === 'read_audio'
   const segment = name === 'inspect_video_segment'
   return defineTool({
     name,
     description: descriptions[name],
     parameters: {
-      source: { type: 'string', required: true, description: audio ? 'Workspace WAV/MP3/M4A/OGG, ≤32 MiB.' : 'Workspace MP4/WebM, ≤128 MiB.' },
+      source: { type: 'string', required: true, description: `Workspace path or exact saved read-only path of this session’s attachment. ${audio ? 'WAV/MP3/M4A/OGG, ≤32 MiB.' : 'MP4/WebM, ≤128 MiB.'}` },
       question: { type: 'string', required: true, description: 'Question sent to Astra (up to 2000 characters).' },
       ...audio ? {} : { fps: { type: 'integer' as const, description: `Frames per second, 1–30; default ${segment ? 12 : 3}; max 60 frames.` } },
       ...segment ? {
@@ -80,6 +86,7 @@ function mediaTool(ctx: Context, name: Name, analyze: Analyze): ToolDefinition {
     timeoutMs: 210_000,
     isConcurrencySafe: () => false,
     async execute(args, exec) {
+      lifetime?.throwIfAborted()
       const question = args.question.trim()
       if (!question || question.length > 2000) throw new Error('Expected a question of 1–2000 characters')
       const start = args.start ?? 0
@@ -90,6 +97,7 @@ function mediaTool(ctx: Context, name: Name, analyze: Analyze): ToolDefinition {
       }
       const file = await loadMedia(ctx, exec, args.source, audio)
       exec.signal.throwIfAborted()
+      lifetime?.throwIfAborted()
       const analysis = await analyze({ ...file, kind: audio ? 'audio' : 'video', question, start, ...audio ? {} : { end }, fps, signal: exec.signal })
       return { analysis }
     },
@@ -97,7 +105,7 @@ function mediaTool(ctx: Context, name: Name, analyze: Analyze): ToolDefinition {
 }
 
 /** Install on the injected child context; all effects disappear with it. */
-export function registerMediaTools(ctx: Context, analyze: Analyze): void {
+export function registerMediaTools(ctx: Context, analyze: Analyze, lifetime?: AbortSignal): void {
   ctx.on('tools/pre-execute', async (exec, next) => {
     const decision = await next()
     if (!names.some(name => name === exec.name) || decision.kind === 'deny' || decision.kind === 'cancel') return decision
@@ -106,5 +114,5 @@ export function registerMediaTools(ctx: Context, analyze: Analyze): void {
       : 'Upload the entire file (even for a segment) to OpenAI and analyze selected frames, audio and your question with the connector’s active subscription?'
     return { kind: 'ask', reason }
   })
-  for (const name of names) ctx.tools.register(mediaTool(ctx, name, analyze))
+  for (const name of names) ctx.tools.register(mediaTool(ctx, name, analyze, lifetime))
 }

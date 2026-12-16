@@ -87,7 +87,7 @@ Alpha 4.40 还会在旧提供方目录缺失时补充 `gpt-6-sol` 和 `gpt-6-lun
 
 自动审查在 Harness 策略判定需要审批后执行，不会绕过该策略。启用前请阅读[自动审查行为](auto-review.zh.md)。
 
-**可选的 Astra 媒体分析：** 在插件配置中设置 `enableMediaTools: true` 并重新加载插件后，可使用 `read_audio`、`read_video` 和 `inspect_video_segment`。默认关闭。工具使用连接器当前登录账户的订阅，无需 CLI、桌面应用或 API 密钥。视频分析要求账户有权使用 Video Understanding。每次调用都会申请批准上传**整个文件**，即使只分析片段也不例外。详见[限制与隐私说明](astra-media.md)。
+**可选的 Astra 媒体分析：** 在 **Codex Connect → 能力 → Astra 媒体** 中勾选**启用音频和视频分析**并**保存更改**（`enableMediaTools: true`）后，可使用 `read_audio`、`read_video` 和 `inspect_video_segment`。默认关闭。工具使用连接器当前登录账户的订阅，无需 CLI、桌面应用或 API 密钥。视频分析要求账户有权使用 Video Understanding。每次调用都会申请批准上传**整个文件**，即使只分析片段也不例外。详见[限制与隐私说明](astra-media.md)。
 
 **可选的模型额度查询：** 在插件 profile 配置中显式设置 `enableQuotaTool: true` 并重新加载插件后，会注册只读工具 `codex_connect_quota`。默认关闭，自定义设置卡没有该开关。它只返回共享 Codex 窗口的剩余比例、重置时间和新鲜度，不返回余额或账户标识。详见[额度查询](quota-tool.md)及可选的 [skill 示例](skills/codex-quota-awareness/SKILL.md)。百分比不是任务预算；资源限制不能成为降低要求、跳过测试或安全检查的理由。
 
