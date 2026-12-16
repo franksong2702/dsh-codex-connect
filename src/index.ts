@@ -49,6 +49,8 @@ import { assertNoOpenAICodexProviderConflict } from './doctor.ts'
 import { imageGenerateTool } from './image-tool.ts'
 import { quotaTool } from './quota-tool.ts'
 import { viewImageTool } from './view-image.ts'
+import { registerMediaTools } from './media-tools.ts'
+import { analyzeMedia } from './media-analysis.ts'
 import { OpenAICodexTransport } from './transport.ts'
 import type { OpenAICodexTransportV1 } from './transport.ts'
 import { OpenAICodexProxyManager } from './provider-proxy.ts'
@@ -268,6 +270,8 @@ export interface Config {
   requestMetricsMaxBytes?: number
   /** Startup-only opt-in to read-only, model-callable shared Codex quota observation. */
   enableQuotaTool?: boolean
+  /** Startup-only opt-in for approval-gated Astra media analysis. */
+  enableMediaTools?: boolean
   /** Complete interactive OAuth deadline in milliseconds; applies when the plugin loads. */
   oauthTimeoutMs?: number
   /** Model ids advertised in selectors; omitted to advertise the full catalog. */
@@ -343,6 +347,7 @@ const configSchema = z.object({
   }).description('Optional Host model-request retry policy. Omit for existing defaults; reload the plugin after changes. More retries can consume more quota. The Host retry plugin executes this policy; cancellation and request accounting remain Host-owned.'),
   requestMetricsDirectory: z.union([z.const(undefined), z.string()]),
   requestMetricsMaxBytes: z.number().step(1).min(4096).max(64 * 1024 * 1024).default(16 * 1024 * 1024),
+  enableMediaTools: z.boolean().default(false).description('Enable approval-gated Astra audio and video analysis using the active connector subscription. Reload after changes.'),
   enableQuotaTool: z.boolean().default(false).description('Register read-only shared Codex quota observation for models. Reload the plugin after changes. Does not switch models/accounts or schedule work.'),
   oauthTimeoutMs: z.number().step(1).min(1_000).max(1_800_000).default(OPENAI_CODEX_AUTHORIZATION_TIMEOUT_MS),
   models: z.union([z.const(undefined), z.array(z.string())]).volatile(),
@@ -381,6 +386,7 @@ export interface VolatileConfig {
   requestMetricsDirectory?: string | undefined
   requestMetricsMaxBytes: number
   enableQuotaTool: boolean
+  enableMediaTools: boolean
   oauthTimeoutMs: number
   models: Volatile<string[] | undefined>
   enableProxy: Volatile<boolean>
@@ -463,6 +469,11 @@ export function apply(ctx: Context, config: Config | VolatileConfig): void {
     backendRequests,
     resolveProxyUrl: resolveProviderProxyUrl,
   })
+  if (config.enableMediaTools === true) {
+    ctx.inject(['tools', 'fs'], toolCtx => registerMediaTools(toolCtx, request =>
+      backendRequests.run({ lane: 'model', signal: request.signal }, backend =>
+        analyzeMedia({ ...request, signal: backend.signal }, backend, credentials))))
+  }
   if (config.enableQuotaTool === true) {
     ctx.inject(['tools'], toolCtx => toolCtx.tools.register(quotaTool(quota)))
   }

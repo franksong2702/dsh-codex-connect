@@ -914,6 +914,8 @@ export interface Config {
   requestMetricsMaxBytes?: number;
   /** Startup-only opt-in to read-only, model-callable shared Codex quota observation. */
   enableQuotaTool?: boolean;
+  /** Startup-only opt-in for approval-gated Astra media analysis. */
+  enableMediaTools?: boolean;
   /** Complete interactive OAuth deadline in milliseconds; applies when the plugin loads. */
   oauthTimeoutMs?: number;
   /** Model ids advertised in selectors; omitted to advertise the full catalog. */
@@ -972,6 +974,7 @@ export interface VolatileConfig {
   requestMetricsDirectory?: string | undefined;
   requestMetricsMaxBytes: number;
   enableQuotaTool: boolean;
+  enableMediaTools: boolean;
   oauthTimeoutMs: number;
   models: Volatile<string[] | undefined>;
   enableProxy: Volatile<boolean>;

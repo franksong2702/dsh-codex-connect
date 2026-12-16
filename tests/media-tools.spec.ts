@@ -1,0 +1,80 @@
+import { mkdir, mkdtemp, rm, symlink, truncate, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { Context } from '@deepseek-ai/cordis'
+import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
+import { ToolCallId } from '@deepseek-ai/dsh-llm'
+import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import ToolRuntime from '@deepseek-ai/dsh-tools'
+import { registerMediaTools } from '../src/media-tools.ts'
+
+let ctx: Context
+let workspace: string
+const approve = vi.fn(async () => 'allowed-once')
+const analyze = vi.fn(async () => 'Three sounds')
+const options = { question: 'Describe this clip', source: 'clip.mp4' }
+let counter = 0
+
+beforeEach(async () => {
+  workspace = await mkdtemp(join(tmpdir(), 'codex-media-tools-'))
+  ctx = new Context()
+  await ctx.plugin(SystemPrompt)
+  await ctx.plugin(ToolRuntime, { mode: 'native' })
+  await ctx.plugin(LocalFileSystem, { cwd: workspace })
+  ctx.provide('approval', { request: approve } as never)
+  registerMediaTools(ctx, analyze)
+  await writeFile(join(workspace, 'clip.mp4'), '0000ftypisom')
+  await writeFile(join(workspace, 'sound.WAV'), 'RIFF0000WAVE')
+})
+
+afterEach(async () => {
+  await ctx.fiber.dispose()
+  await rm(workspace, { force: true, recursive: true })
+  vi.clearAllMocks()
+})
+
+function execute(name: string, args: object) {
+  return ctx.tools.execute({
+    signal: new AbortController().signal,
+    callId: ToolCallId(`media-${++counter}`), name, arguments: args,
+    agent: { options: {}, session: { header: { cwd: workspace }, append: () => undefined } } as never,
+  })
+}
+
+it('asks before reading and sends no media on rejection', async () => {
+  const read = vi.spyOn(ctx.fs, 'readBytes')
+  approve.mockResolvedValueOnce('rejected')
+  const result = await execute('inspect_video_segment', { ...options, start: 1, end: 2 })
+  expect(result.isError).toBe(true)
+  expect(approve).toHaveBeenCalledWith(expect.objectContaining({ reason: expect.stringMatching(/entire file.*OpenAI.*connector.*subscription/u) }))
+  expect(read).not.toHaveBeenCalled()
+  expect(analyze).not.toHaveBeenCalled()
+})
+
+it('issues bounded requests for the three tools with separate approvals', async () => {
+  await execute('read_audio', { ...options, source: 'sound.WAV' })
+  await execute('read_video', options)
+  await execute('inspect_video_segment', { ...options, start: 1, end: 3, fps: 30 })
+  expect(approve).toHaveBeenCalledTimes(3)
+  expect(analyze).toHaveBeenNthCalledWith(1, expect.objectContaining({ kind: 'audio', extension: '.wav', start: 0 }))
+  expect(analyze).toHaveBeenNthCalledWith(2, expect.objectContaining({ kind: 'video', start: 0, end: 8, fps: 3 }))
+  expect(analyze).toHaveBeenNthCalledWith(3, expect.objectContaining({ start: 1, end: 3, fps: 30 }))
+})
+
+it('blocks traversal, links, non-media, oversized files and invalid intervals', async () => {
+  await mkdir(join(workspace, 'real'))
+  await writeFile(join(workspace, 'real', 'video.mp4'), '0000ftypisom')
+  await writeFile(join(workspace, 'text.mp4'), 'not a video')
+  await symlink(join(workspace, 'clip.mp4'), join(workspace, 'link.mp4'))
+  await symlink(join(workspace, 'real'), join(workspace, 'link'))
+  for (const source of ['../clip.mp4', tmpdir(), 'link.mp4', 'link/video.mp4', 'text.mp4', 'sound.WAV']) {
+    expect((await execute('read_video', { ...options, source })).isError).toBe(true)
+  }
+  for (const [start, end, fps] of [[2, 1, 1], [0, 5, 15], [0, 1, 31], [-1, 1, 1]]) {
+    expect((await execute('inspect_video_segment', { ...options, start, end, fps })).isError).toBe(true)
+  }
+  await truncate(join(workspace, 'clip.mp4'), 129 * 1024 * 1024)
+  expect((await execute('read_video', options)).isError).toBe(true)
+  expect(analyze).not.toHaveBeenCalled()
+})
