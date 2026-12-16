@@ -527,6 +527,8 @@ describe('OpenAI Codex Plugin configuration card', () => {
     const toggle = within(group).getByRole('checkbox', { name: copy.enableMediaTools, description: copy.enableMediaToolsHelp }) as HTMLInputElement
     expect(toggle.checked).toBe(false)
     expect(copy.enableMediaToolsHelp).toMatch(/entire file|整个文件/)
+    expect(copy.enableMediaToolsHelp).toMatch(/Full Access skips|完全访问权限下不再/)
+    expect(copy.enableMediaToolsHelp).toMatch(/Other modes require approval|其他模式需要审批/)
     fireEvent.click(toggle)
     fireEvent.click(screen.getByRole('button', { name: copy.discard }))
     expect(toggle.checked).toBe(false)

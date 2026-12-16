@@ -298,7 +298,7 @@ export interface Config {
   enableNewSubagentFastMode?: boolean
   /** Explicit profile opt-in to Codex native context management; DSH owns automatic triggers. Disabling stops new native compactions, not replay of existing checkpoints. */
   enableNativeCompaction?: boolean
-  /** Register approval-gated audio and video analysis through Astra. */
+  /** Register Astra audio and video analysis under the session's access policy. */
   enableMediaTools?: boolean
   /** Register the optional image-loading tool. */
   enableImageTool?: boolean

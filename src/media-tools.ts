@@ -1,4 +1,4 @@
-/** Approval-gated analysis of regular media files under the session workspace. */
+/** Session-policy-aware analysis of workspace media and verified attachments. */
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-fs'
@@ -11,9 +11,9 @@ const names = ['read_audio', 'read_video', 'inspect_video_segment'] as const
 type Name = typeof names[number]
 type Analyze = (request: MediaRequest) => Promise<string>
 const descriptions: Record<Name, string> = {
-  read_audio: 'Ask Astra about a recording, including non-speech sounds. Uploads the whole file to OpenAI after approval.',
-  read_video: 'Ask Astra about video and sound in the first 8 seconds. Uploads the whole file to OpenAI after approval.',
-  inspect_video_segment: 'Inspect a timed interval with Astra. Approval uploads the entire video to OpenAI, not just the interval.',
+  read_audio: 'Ask Astra about a recording, including non-speech sounds. Uploads the whole file to OpenAI. Full Access skips the media prompt; otherwise approval is required.',
+  read_video: 'Ask Astra about video and sound in the first 8 seconds. Uploads the whole file to OpenAI. Full Access skips the media prompt; otherwise approval is required.',
+  inspect_video_segment: 'Inspect a timed interval with Astra. Uploads the entire video to OpenAI, not just the interval. Full Access skips the media prompt; otherwise approval is required.',
 }
 
 function matchesHeader(data: Uint8Array, extension: string): boolean {
@@ -108,7 +108,11 @@ function mediaTool(ctx: Context, name: Name, analyze: Analyze, lifetime?: AbortS
 export function registerMediaTools(ctx: Context, analyze: Analyze, lifetime?: AbortSignal): void {
   ctx.on('tools/pre-execute', async (exec, next) => {
     const decision = await next()
-    if (!names.some(name => name === exec.name) || decision.kind === 'deny' || decision.kind === 'cancel') return decision
+    if (!names.some(name => name === exec.name) || decision.kind !== 'allow') return decision
+    // Only standing Full Access for this call's session removes our own prompt.
+    // An unavailable approval channel is not a permission grant.
+    const session = exec.agent?.session
+    if (session && ctx.get('sandboxPolicy')?.resolve({ session }).mode === 'danger-full-access') return decision
     const reason = exec.name === 'read_audio'
       ? 'Upload the entire audio file and question to OpenAI through the connector’s Codex account?'
       : 'Upload the entire file (even for a segment) to OpenAI and analyze selected frames, audio and your question with the connector’s active subscription?'
