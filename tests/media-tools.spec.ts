@@ -44,29 +44,22 @@ function execute(name: string, args: object) {
   })
 }
 
-it('uses the current session mode on each call without prompting under Full Access', async () => {
-  let mode = 'danger-full-access'
-  const resolve = vi.fn(() => ({ mode }))
-  ctx.provide('sandboxPolicy', { resolve } as never)
-  approve.mockResolvedValueOnce('rejected')
-  for (const [name, args] of [
-    ['read_audio', { ...options, source: 'sound.WAV' }],
-    ['read_video', options],
-    ['inspect_video_segment', { ...options, start: 1, end: 2 }],
-  ] as const) {
-    expect((await execute(name, args)).isError).toBe(false)
-  }
-  expect(resolve).toHaveBeenCalledWith({ session: expect.objectContaining({ header: { cwd: workspace } }) })
-  expect(approve).not.toHaveBeenCalled()
-  expect(analyze).toHaveBeenCalledTimes(3)
-  mode = 'workspace-write'
+it.each([
+  ['read_audio', { ...options, source: 'sound.WAV' }],
+  ['read_video', options],
+  ['inspect_video_segment', { ...options, start: 1, end: 2 }],
+] as const)('requires whole-file upload consent under Full Access for %s', async (name, args) => {
+  ctx.provide('sandboxPolicy', { resolve: () => ({ mode: 'danger-full-access' }) } as never)
+  approve.mockResolvedValueOnce('rejected').mockResolvedValueOnce('unavailable')
   const read = vi.spyOn(ctx.fs, 'readBytes')
-  expect((await execute('read_video', options)).isError).toBe(true)
+  expect((await execute(name, args)).isError).toBe(true)
+  expect((await execute(name, args)).isError).toBe(true)
   expect(read).not.toHaveBeenCalled()
-  mode = 'read-only'
-  expect((await execute('read_video', options)).isError).toBe(false)
-  expect(approve).toHaveBeenCalledTimes(2)
-  expect(analyze).toHaveBeenCalledTimes(4)
+  expect(analyze).not.toHaveBeenCalled()
+  expect((await execute(name, args)).isError).toBe(false)
+  expect(approve).toHaveBeenCalledTimes(3)
+  expect(approve).toHaveBeenLastCalledWith(expect.objectContaining({ reason: expect.stringMatching(/entire.*OpenAI/u) }))
+  expect(analyze).toHaveBeenCalledOnce()
 })
 
 it.each(['ask', 'deny', 'cancel'] as const)('preserves a stricter host %s under Full Access', async (kind) => {
@@ -75,7 +68,7 @@ it.each(['ask', 'deny', 'cancel'] as const)('preserves a stricter host %s under 
   const read = vi.spyOn(ctx.fs, 'readBytes')
   if (kind === 'ask') approve.mockResolvedValueOnce('rejected')
   await execute('read_video', options)
-  if (kind === 'ask') expect(approve).toHaveBeenCalledWith(expect.objectContaining({ reason: 'Host policy' }))
+  if (kind === 'ask') expect(approve).toHaveBeenCalledWith(expect.objectContaining({ reason: expect.stringMatching(/Host policy.*entire.*OpenAI/u) }))
   else expect(approve).not.toHaveBeenCalled()
   expect(read).not.toHaveBeenCalled()
   expect(analyze).not.toHaveBeenCalled()

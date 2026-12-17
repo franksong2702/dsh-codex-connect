@@ -11,9 +11,9 @@ const names = ['read_audio', 'read_video', 'inspect_video_segment'] as const
 type Name = typeof names[number]
 type Analyze = (request: MediaRequest) => Promise<string>
 const descriptions: Record<Name, string> = {
-  read_audio: 'Ask Astra about a recording, including non-speech sounds. Uploads the whole file to OpenAI. Full Access skips the media prompt; otherwise approval is required.',
-  read_video: 'Ask Astra about video and sound in the first 8 seconds. Uploads the whole file to OpenAI. Full Access skips the media prompt; otherwise approval is required.',
-  inspect_video_segment: 'Inspect a timed interval with Astra. Uploads the entire video to OpenAI, not just the interval. Full Access skips the media prompt; otherwise approval is required.',
+  read_audio: 'Ask Astra about a recording, including non-speech sounds. Uploads the whole file to OpenAI. Every call requires explicit upload approval, even in Full Access.',
+  read_video: 'Ask Astra about video and sound in the first 8 seconds. Uploads the whole file to OpenAI. Every call requires explicit upload approval, even in Full Access.',
+  inspect_video_segment: 'Inspect a timed interval with Astra. Uploads the entire video to OpenAI, not just the interval. Every call requires explicit upload approval, even in Full Access.',
 }
 
 function matchesHeader(data: Uint8Array, extension: string): boolean {
@@ -108,15 +108,12 @@ function mediaTool(ctx: Context, name: Name, analyze: Analyze, lifetime?: AbortS
 export function registerMediaTools(ctx: Context, analyze: Analyze, lifetime?: AbortSignal): void {
   ctx.on('tools/pre-execute', async (exec, next) => {
     const decision = await next()
-    if (!names.some(name => name === exec.name) || decision.kind !== 'allow') return decision
-    // Only standing Full Access for this call's session removes our own prompt.
-    // An unavailable approval channel is not a permission grant.
-    const session = exec.agent?.session
-    if (session && ctx.get('sandboxPolicy')?.resolve({ session }).mode === 'danger-full-access') return decision
+    if (!names.some(name => name === exec.name) || decision.kind === 'deny' || decision.kind === 'cancel') return decision
+    // Local access does not consent to sharing the whole file with OpenAI.
     const reason = exec.name === 'read_audio'
       ? 'Upload the entire audio file and question to OpenAI through the connector’s Codex account?'
       : 'Upload the entire file (even for a segment) to OpenAI and analyze selected frames, audio and your question with the connector’s active subscription?'
-    return { kind: 'ask', reason }
+    return { kind: 'ask', reason: decision.kind === 'ask' && decision.reason ? `${decision.reason} ${reason}` : reason }
   })
   for (const name of names) ctx.tools.register(mediaTool(ctx, name, analyze, lifetime))
 }
