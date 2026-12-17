@@ -89,6 +89,8 @@ Use the image generation capability included with your current GPT subscription.
 
 Auto-review operates after Harness policy requires approval; it does not bypass that policy. See [Auto-review behavior](docs/auto-review.md) before enabling it.
 
+**Optional Astra media analysis:** under **Codex Connect → Capabilities → Astra media**, select **Enable audio and video analysis** and **Save changes** (`enableMediaTools: true`) to expose `read_audio`, `read_video` and `inspect_video_segment`. Off by default. These tools use the active connector subscription, not a CLI, desktop app or API key. Video requires account access to Video Understanding. Each call sends the **whole file**, even for a segment. Every call requires explicit upload approval, even in Full Access. See [limits and privacy](docs/astra-media.md).
+
 **Optional model quota observation:** profile composition can set `enableQuotaTool: true` and reload the plugin to expose the read-only `codex_connect_quota` tool. It is off by default and has no custom settings-card toggle. It reports shared Codex window percentages, reset times and freshness, excluding balances and account identifiers. See [quota observation](docs/quota-tool.md) and the optional [skill example](docs/skills/codex-quota-awareness/SKILL.md). Percentages are not task budgets; resource limits never justify dropping requirements, tests or safety checks.
 
 ## FAQ and important limits

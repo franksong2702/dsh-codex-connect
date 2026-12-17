@@ -94,12 +94,15 @@ describe('OpenAI Codex Host settings integration', () => {
       enableNewSessionFastMode: false,
       enableNewSubagentFastMode: false,
       enableNativeCompaction: false,
+      enableMediaTools: false,
       enableImageTool: false,
       enableImageGeneration: false,
       imageModelHint: '',
       autoReviewDisclosureAcknowledged: false,
       enableAutoReview: false,
     })
+    const media = ['read_audio', 'read_video', 'inspect_video_segment']
+    for (const name of media) expect(ctx.tools.get(name)).toBeUndefined()
     const fullCatalog = await ctx.llm.listModels(OpenAICodex.OPENAI_CODEX_PROVIDER)
     expect(fullCatalog.length).toBeGreaterThan(2)
     expect(ctx.tools.get(OpenAICodex.VIEW_IMAGE_TOOL_NAME)).toBeUndefined()
@@ -116,6 +119,7 @@ describe('OpenAI Codex Host settings integration', () => {
       models: [fullCatalog[1]!.id, fullCatalog[0]!.id, fullCatalog[1]!.id],
       enableSearch: true,
       enableImageTool: true,
+      enableMediaTools: true,
       enableImageGeneration: true,
       enableNewSessionFastMode: true,
       enableNewSubagentFastMode: true,
@@ -126,6 +130,7 @@ describe('OpenAI Codex Host settings integration', () => {
       searchMaxOutputTokens: 2048,
     })
     await vi.waitFor(() => {
+      for (const name of media) expect(ctx.tools.get(name)).toBeDefined()
       expect(ctx.tools.get(OpenAICodex.VIEW_IMAGE_TOOL_NAME)).toBeDefined()
       expect(ctx.tools.get(OpenAICodex.IMAGE_GENERATE_TOOL_NAME)).toBeDefined()
     })
@@ -151,10 +156,12 @@ describe('OpenAI Codex Host settings integration', () => {
 
     await ctx.settings.update(OpenAICodex.OPENAI_CODEX_SETTINGS_NS, {
       enableSearch: false,
+      enableMediaTools: false,
       enableImageTool: false,
       enableImageGeneration: false,
     })
     await vi.waitFor(() => {
+      for (const name of media) expect(ctx.tools.get(name)).toBeUndefined()
       expect(ctx.tools.get(OpenAICodex.VIEW_IMAGE_TOOL_NAME)).toBeUndefined()
       expect(ctx.tools.get(OpenAICodex.IMAGE_GENERATE_TOOL_NAME)).toBeUndefined()
     })

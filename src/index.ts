@@ -49,6 +49,8 @@ import { assertNoOpenAICodexProviderConflict } from './doctor.ts'
 import { imageGenerateTool } from './image-tool.ts'
 import { quotaTool } from './quota-tool.ts'
 import { viewImageTool } from './view-image.ts'
+import { registerMediaTools } from './media-tools.ts'
+import { analyzeMedia } from './media-analysis.ts'
 import { OpenAICodexTransport } from './transport.ts'
 import type { OpenAICodexTransportV1 } from './transport.ts'
 import { OpenAICodexProxyManager } from './provider-proxy.ts'
@@ -296,6 +298,8 @@ export interface Config {
   enableNewSubagentFastMode?: boolean
   /** Explicit profile opt-in to Codex native context management; DSH owns automatic triggers. Disabling stops new native compactions, not replay of existing checkpoints. */
   enableNativeCompaction?: boolean
+  /** Register Astra audio and video analysis under the session's access policy. */
+  enableMediaTools?: boolean
   /** Register the optional image-loading tool. */
   enableImageTool?: boolean
   /** Register the optional prompt-only image generation tool. */
@@ -360,6 +364,7 @@ const configSchema = z.object({
   enableNewSessionFastMode: z.boolean().default(false).volatile(),
   enableNewSubagentFastMode: z.boolean().default(false).volatile(),
   enableNativeCompaction: z.boolean().default(false).volatile(),
+  enableMediaTools: z.boolean().default(false).volatile(),
   enableImageTool: z.boolean().default(false).volatile(),
   enableImageGeneration: z.boolean().default(false).volatile(),
   imageHandleBridgeTools: z.union([z.const(undefined), z.array(z.string())]).volatile(),
@@ -392,6 +397,7 @@ export interface VolatileConfig {
   enableNewSessionFastMode: Volatile<boolean>
   enableNewSubagentFastMode: Volatile<boolean>
   enableNativeCompaction: Volatile<boolean>
+  enableMediaTools: Volatile<boolean>
   enableImageTool: Volatile<boolean>
   enableImageGeneration: Volatile<boolean>
   imageHandleBridgeTools: Volatile<string[] | undefined>
@@ -423,6 +429,7 @@ export function apply(ctx: Context, config: Config | VolatileConfig): void {
     enableReserveFallback: false, enableNativeCompaction: configValue(config.enableNativeCompaction),
     enableNewSessionFastMode: configValue(config.enableNewSessionFastMode),
     enableNewSubagentFastMode: configValue(config.enableNewSubagentFastMode),
+    enableMediaTools: configValue(config.enableMediaTools),
     enableImageTool: configValue(config.enableImageTool), enableImageGeneration: configValue(config.enableImageGeneration),
     imageModelHint: configValue(config.imageModelHint), autoReviewDisclosureAcknowledged: configValue(config.autoReviewDisclosureAcknowledged),
     enableAutoReview: configValue(config.enableAutoReview), searchModel: configValue(config.searchModel), searchMode: configValue(config.searchMode),
@@ -526,6 +533,9 @@ export function apply(ctx: Context, config: Config | VolatileConfig): void {
   let searchFiber: Fiber | undefined
   let searchRegistration: object | undefined
   let searchTail = Promise.resolve()
+  let mediaFiber: Fiber | undefined
+  let mediaTail = Promise.resolve()
+  let mediaController: AbortController | undefined
   let imageFiber: Fiber | undefined
   let imageTail = Promise.resolve()
   let imageGenerationFiber: Fiber | undefined
@@ -587,6 +597,35 @@ export function apply(ctx: Context, config: Config | VolatileConfig): void {
     })
   }
 
+  const reconcileMediaTools = async (): Promise<void> => {
+    if (stopped) return
+    const enabled = configValue(config.enableMediaTools) === true
+    if (enabled === (mediaFiber !== undefined)) return
+    const previous = mediaFiber
+    mediaFiber = undefined
+    mediaController?.abort()
+    mediaController = undefined
+    if (previous !== undefined) await previous.dispose()
+    if (stopped || !enabled) return
+    const controller = mediaController = new AbortController()
+    const fiber = ctx.inject(['tools', 'fs'], toolCtx => {
+      registerMediaTools(toolCtx, request => {
+        // An approval dialog or a file read can outlive the setting that opened it.
+        if (configValue(config.enableMediaTools) !== true) throw new Error('Astra media analysis is disabled.')
+        const signal = AbortSignal.any([request.signal, controller.signal])
+        return backendRequests.run({ lane: 'model', signal }, backend =>
+          analyzeMedia({ ...request, signal: backend.signal }, backend, credentials))
+      }, controller.signal)
+    })
+    mediaFiber = fiber
+    void Promise.resolve(fiber).catch((error: unknown) => {
+      controller.abort()
+      if (mediaFiber === fiber) mediaFiber = undefined
+      ctx.logger.error('dsh-codex-connect: optional Astra media tools failed to activate')
+      ctx.logger.error(error)
+    })
+  }
+
   const reconcileImageTool = async (): Promise<void> => {
     if (stopped) return
     const enabled = resolveOpenAICodexSettings(current()).enableImageTool
@@ -632,6 +671,10 @@ export function apply(ctx: Context, config: Config | VolatileConfig): void {
       ctx.logger.error('dsh-codex-connect: could not apply the updated search configuration')
       ctx.logger.error(error)
     })
+    mediaTail = mediaTail.then(reconcileMediaTools, reconcileMediaTools).catch((error: unknown) => {
+      ctx.logger.error('dsh-codex-connect: could not apply the updated media configuration')
+      ctx.logger.error(error)
+    })
     imageTail = imageTail.then(reconcileImageTool, reconcileImageTool).catch((error: unknown) => {
       ctx.logger.error('dsh-codex-connect: could not apply the updated image-tool configuration')
       ctx.logger.error(error)
@@ -646,15 +689,19 @@ export function apply(ctx: Context, config: Config | VolatileConfig): void {
     stopped = true
     backendRequests.dispose()
     await quota.dispose()
-    await Promise.all([searchTail, imageTail, imageGenerationTail])
+    mediaController?.abort()
+    await Promise.all([searchTail, mediaTail, imageTail, imageGenerationTail])
     const search = searchFiber
+    const media = mediaFiber
     const image = imageFiber
     const imageGeneration = imageGenerationFiber
     searchFiber = undefined
+    mediaFiber = undefined
     imageFiber = undefined
     imageGenerationFiber = undefined
     await Promise.allSettled([
       search?.dispose() ?? Promise.resolve(),
+      media?.dispose() ?? Promise.resolve(),
       image?.dispose() ?? Promise.resolve(),
       imageGeneration?.dispose() ?? Promise.resolve(),
     ])
