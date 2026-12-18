@@ -25,7 +25,7 @@ it('admits the range while retaining supported exact versions and excluding unte
   expect(dshAdmission.classify('0.2.3-alpha.4')).toBe('unverified-in-range')
   expect(semver.satisfies('0.2.3-alpha.4', dshAdmission.range)).toBe(false)
   expect(dshAdmission.classify('0.2.3')).toBe('unverified-in-range')
-  for (const version of ['0.3.0-alpha.2', '0.3.0-rc.4', '0.3.0']) {
+  for (const version of ['0.3.0-alpha.2', '0.3.0-rc.5', '0.3.0']) {
     expect(dshAdmission.classify(version)).toBe('outside-range')
     expect(semver.satisfies(version, dshAdmission.range, { includePrerelease: true })).toBe(false)
   }

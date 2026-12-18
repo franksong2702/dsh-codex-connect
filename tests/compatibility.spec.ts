@@ -195,7 +195,7 @@ describe('compatibility contract', () => {
       }
       expect(evaluateCompatibility({ nodeVersion, packageVersions: { ...packages, [name]: undefined } }).status).toBe('unknown')
     }
-    for (const version of ['0.2.2-alpha.1', '0.2.2-alpha.2', '0.2.2-alpha.4', '0.3.0-rc.4']) {
+    for (const version of ['0.2.2-alpha.1', '0.2.2-alpha.2', '0.2.2-alpha.4', '0.3.0-rc.5']) {
       expect(evaluateCompatibility({ nodeVersion, packageVersions: {
         ...packages, ...Object.fromEntries(names.map(name => [name, version])),
       } }).status).toBe('unverified')
