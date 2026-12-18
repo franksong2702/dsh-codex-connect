@@ -234,7 +234,7 @@ describe('compatibility contract', () => {
     } })).toMatchObject({ status: 'unverified', node: { supported: SUPPORTED_NODE_RANGE, status: 'compatible' } })
   })
 
-  it.each(['0.2.3-alpha.2', '0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3'])('applies the DSH %s Node engines to a coherent installed host', version => {
+  it.each(['0.2.3-alpha.2', '0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4'])('applies the DSH %s Node engines to a coherent installed host', version => {
     const packageVersions = {
       ...compatiblePackages,
       '@deepseek-ai/dsh-llm': version,

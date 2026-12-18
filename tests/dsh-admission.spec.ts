@@ -16,7 +16,7 @@ it('admits the range while retaining supported exact versions and excluding unte
   expect(dshAdmission.classify('0.2.1-alpha.1')).toBe('verified')
   expect(dshAdmission.classify('0.2.2-alpha.3')).toBe('verified')
   expect(dshAdmission.classify('0.2.2-alpha.2')).toBe('outside-range')
-  for (const version of ['0.2.2-rc.4', '0.2.2-rc.5', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3']) {
+  for (const version of ['0.2.2-rc.4', '0.2.2-rc.5', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']) {
     expect(dshAdmission.classify(version)).toBe('verified')
     expect(semver.satisfies(version, dshAdmission.range)).toBe(true)
   }
