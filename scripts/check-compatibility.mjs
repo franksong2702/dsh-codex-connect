@@ -22,11 +22,12 @@ const DSH_03_ALPHA1_REQUIREMENTS = { node: '^24.22.3 || >=26.13.1', cordis: '~4.
 const DSH_03_RC1 = '0.3.0-rc.1'
 const DSH_03_RC2 = '0.3.0-rc.2'
 const DSH_03_RC3 = '0.3.0-rc.3'
+const DSH_03_RC4 = '0.3.0-rc.4'
 const DSH_03_RC3_REQUIREMENTS = { node: '^24.22.3 || >=26.13.1', cordis: '~4.2.1' }
 const DSH_03_RC1_REQUIREMENTS = { node: '^24.22.3 || >=26.13.1', cordis: '~4.2.0' }
 const ALPHA3_REQUIREMENTS = { node: '^24.22.3 || >=26.13.1', cordis: '~4.2.0-alpha.2' }
 const ALPHA2_REQUIREMENTS = { node: '^24.22.3 || >=26.13.1', cordis: '4.2.0-alpha.1' }
-const REQUIRED_DSH_VERSIONS = [REQUIRED_DSH_VERSION, '0.2.1-alpha.2', '0.2.1-alpha.3', '0.2.1-alpha.4', '0.2.1-alpha.5', '0.2.1-rc.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.1-rc.5', '0.2.2-alpha.3', '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', ...RC4_AND_RC5, ALPHA2, ALPHA3, DSH_03_ALPHA1, DSH_03_RC1, DSH_03_RC2, DSH_03_RC3]
+const REQUIRED_DSH_VERSIONS = [REQUIRED_DSH_VERSION, '0.2.1-alpha.2', '0.2.1-alpha.3', '0.2.1-alpha.4', '0.2.1-alpha.5', '0.2.1-rc.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.1-rc.5', '0.2.2-alpha.3', '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', ...RC4_AND_RC5, ALPHA2, ALPHA3, DSH_03_ALPHA1, DSH_03_RC1, DSH_03_RC2, DSH_03_RC3, DSH_03_RC4]
 const REQUIRED_DSH_RANGE = dshAdmission.range
 const REQUIRED_PI_AI_RANGE = '0.85.1'
 const PI_AI_PACKAGE = '@earendil-works/pi-ai'
@@ -121,7 +122,7 @@ async function main() {
   if (packageJson.engines?.node !== REQUIRED_NODE_RANGE) fail('package.json Node engine mismatch')
 
   const peers = packageJson.peerDependencies ?? {}
-  if (JSON.stringify(compatibility.dshPluginApi.hostRequirements) !== JSON.stringify({ [ALPHA2]: ALPHA2_REQUIREMENTS, [ALPHA3]: ALPHA3_REQUIREMENTS, [DSH_03_ALPHA1]: DSH_03_ALPHA1_REQUIREMENTS, [DSH_03_RC1]: DSH_03_RC1_REQUIREMENTS, [DSH_03_RC2]: DSH_03_RC1_REQUIREMENTS, [DSH_03_RC3]: DSH_03_RC3_REQUIREMENTS })) {
+  if (JSON.stringify(compatibility.dshPluginApi.hostRequirements) !== JSON.stringify({ [ALPHA2]: ALPHA2_REQUIREMENTS, [ALPHA3]: ALPHA3_REQUIREMENTS, [DSH_03_ALPHA1]: DSH_03_ALPHA1_REQUIREMENTS, [DSH_03_RC1]: DSH_03_RC1_REQUIREMENTS, [DSH_03_RC2]: DSH_03_RC1_REQUIREMENTS, [DSH_03_RC3]: DSH_03_RC3_REQUIREMENTS, [DSH_03_RC4]: DSH_03_RC3_REQUIREMENTS })) {
     fail('compatibility.json must declare the exact runtime requirements for the declared DSH preview releases')
   }
   const hostNode = compatibility.dshPluginApi.node
