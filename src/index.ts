@@ -300,6 +300,8 @@ export interface Config {
   enableNativeCompaction?: boolean
   /** Register Astra audio and video analysis under the session's access policy. */
   enableMediaTools?: boolean
+  /** Request Daybreak Blue on every ChatGPT Codex Responses turn. Account and model eligibility remain server-enforced. */
+  enableDaybreakBlue?: boolean
   /** Register the optional image-loading tool. */
   enableImageTool?: boolean
   /** Register the optional prompt-only image generation tool. */
@@ -365,6 +367,7 @@ const configSchema = z.object({
   enableNewSubagentFastMode: z.boolean().default(false).volatile(),
   enableNativeCompaction: z.boolean().default(false).volatile(),
   enableMediaTools: z.boolean().default(false).volatile(),
+  enableDaybreakBlue: z.boolean().default(false).description('Request Daybreak Blue for ChatGPT Codex model turns. OpenAI still enforces account and model eligibility; unsupported requests fail explicitly.').volatile(),
   enableImageTool: z.boolean().default(false).volatile(),
   enableImageGeneration: z.boolean().default(false).volatile(),
   imageHandleBridgeTools: z.union([z.const(undefined), z.array(z.string())]).volatile(),
@@ -398,6 +401,7 @@ export interface VolatileConfig {
   enableNewSubagentFastMode: Volatile<boolean>
   enableNativeCompaction: Volatile<boolean>
   enableMediaTools: Volatile<boolean>
+  enableDaybreakBlue: Volatile<boolean>
   enableImageTool: Volatile<boolean>
   enableImageGeneration: Volatile<boolean>
   imageHandleBridgeTools: Volatile<string[] | undefined>
@@ -427,6 +431,7 @@ export function apply(ctx: Context, config: Config | VolatileConfig): void {
     models: configValue(config.models), enableProxy: configValue(config.enableProxy), proxyUrl: configValue(config.proxyUrl),
     contextWindowOverrides: configValue(config.contextWindowOverrides), enableSearch: configValue(config.enableSearch),
     enableReserveFallback: false, enableNativeCompaction: configValue(config.enableNativeCompaction),
+    enableDaybreakBlue: configValue(config.enableDaybreakBlue),
     enableNewSessionFastMode: configValue(config.enableNewSessionFastMode),
     enableNewSubagentFastMode: configValue(config.enableNewSubagentFastMode),
     enableMediaTools: configValue(config.enableMediaTools),
@@ -506,6 +511,7 @@ export function apply(ctx: Context, config: Config | VolatileConfig): void {
     config.preflightActivity,
     config.retryPolicy,
     () => resolveOpenAICodexSettings(current()).reasoningEffort,
+    () => resolveOpenAICodexSettings(current()).enableDaybreakBlue,
   )
   ctx.llm.registerAdapter([OPENAI_CODEX_PROVIDER], adapter)
   registerImageHandleBridge(ctx, {

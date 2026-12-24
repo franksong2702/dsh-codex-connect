@@ -108,6 +108,7 @@ function requestProvider(
   backendRequests?: OpenAICodexBackendRequests,
   wrapProvider?: (provider: Provider) => Provider,
   preflight?: OpenAICodexPreflightActivity,
+  daybreakBlueEnabled?: () => boolean,
 ): Provider {
   const ordinary = withOpenAICodexFastMode(withOpenAICodexNativeCompaction(provider), fastMode)
   const configured = wrapProvider === undefined ? ordinary : wrapProvider(ordinary)
@@ -118,7 +119,7 @@ function requestProvider(
       const operation = (actualProxyOrigin: string | undefined) => {
         const diagnosticOptions = withCodexDiagnosticFetch(options, backendRequests)
         const requestOptions = preflight === undefined ? diagnosticOptions : preflight.wrap(diagnosticOptions, actualProxyOrigin)
-        return streamSimple.call(configured, model, codexProviderContext(context), codexRequestOptions(provider.id, model, requestOptions))
+        return streamSimple.call(configured, model, codexProviderContext(context), codexRequestOptions(provider.id, model, requestOptions, daybreakBlueEnabled?.() === true))
       }
       if (backendRequests !== undefined) return backendRequests.runStream(operation)
       const proxyUrl = resolveProxyUrl?.()
@@ -152,6 +153,7 @@ export function createOpenAICodexProfile(
   preflight?: OpenAICodexPreflightActivity,
   retryPolicy: ResolvedRetryPolicy = resolveRetryPolicy(undefined, 'dsh-codex-connect retryPolicy'),
   reasoningEffort?: OpenAICodexReasoningEffort,
+  daybreakBlueEnabled?: () => boolean,
 ): ResolvedPiAiProviderProfile & {
   piProvider: Provider
   requestImageBudgetCount: number
@@ -174,7 +176,7 @@ export function createOpenAICodexProfile(
     ...(reasoningEffort === undefined ? {} : { reasoning: reasoningEffort }),
     configuredMaxTokens: new Map(),
     modelErrors: new Map<string, string>(),
-    piProvider: requestProvider(effectiveProvider, fastMode, proxyManager, resolveProxyUrl, backendRequests, wrapProvider, preflight),
+    piProvider: requestProvider(effectiveProvider, fastMode, proxyManager, resolveProxyUrl, backendRequests, wrapProvider, preflight, daybreakBlueEnabled),
   }
   return profile
 }
@@ -257,6 +259,7 @@ export function createOpenAICodexAdapter(
   preflightActivity?: OpenAICodexPreflightConfig,
   retryPolicyConfig?: RetryPolicyConfig,
   resolveReasoningEffort?: () => OpenAICodexReasoningEffort | undefined,
+  daybreakBlueEnabled?: () => boolean,
 ): PiAiAdapter {
   if (retryPolicyConfig === null) throw new TypeError('dsh-codex-connect retryPolicy must be an object or omitted')
   const retryPolicy = resolveRetryPolicy(retryPolicyConfig, 'dsh-codex-connect retryPolicy')
@@ -269,7 +272,7 @@ export function createOpenAICodexAdapter(
     const overrides = contextWindowOverrides?.()
     const reasoningEffort = resolveReasoningEffort?.()
     if (profiles === undefined || previousReasoningEffort !== reasoningEffort || !deepEqualJson(previousOverrides, overrides)) {
-      const profile = createOpenAICodexProfile(provider, fastMode, proxyManager, resolveProxyUrl, overrides, backendRequests, taskDispatch?.wrapProvider, preflight, retryPolicy, reasoningEffort)
+      const profile = createOpenAICodexProfile(provider, fastMode, proxyManager, resolveProxyUrl, overrides, backendRequests, taskDispatch?.wrapProvider, preflight, retryPolicy, reasoningEffort, daybreakBlueEnabled)
       previousReasoningEffort = reasoningEffort
       previousOverrides = overrides === undefined ? undefined : { ...overrides }
       // PiAiAdapter keys snapshots by map identity; captured calls keep the old map.

@@ -633,6 +633,8 @@ interface OpenAICodexSettingsConfig {
   /** Use provider-native Responses V2 compaction when DSH requests compaction. */
   enableNativeCompaction: boolean;
   enableMediaTools: boolean;
+  /** Request Daybreak Blue on every eligible ChatGPT Codex Responses turn. */
+  enableDaybreakBlue: boolean;
   enableImageTool: boolean;
   enableImageGeneration: boolean;
   /** Optional profile-scoped model hint for image generation; empty uses the route default. */
@@ -945,6 +947,8 @@ export interface Config {
   enableNativeCompaction?: boolean;
   /** Register Astra audio and video analysis under the session's access policy. */
   enableMediaTools?: boolean;
+  /** Request Daybreak Blue on every ChatGPT Codex Responses turn. Account and model eligibility remain server-enforced. */
+  enableDaybreakBlue?: boolean;
   /** Register the optional image-loading tool. */
   enableImageTool?: boolean;
   /** Register the optional prompt-only image generation tool. */
@@ -987,6 +991,7 @@ export interface VolatileConfig {
   enableNewSubagentFastMode: Volatile<boolean>;
   enableNativeCompaction: Volatile<boolean>;
   enableMediaTools: Volatile<boolean>;
+  enableDaybreakBlue: Volatile<boolean>;
   enableImageTool: Volatile<boolean>;
   enableImageGeneration: Volatile<boolean>;
   imageHandleBridgeTools: Volatile<string[] | undefined>;

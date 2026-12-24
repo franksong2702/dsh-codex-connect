@@ -217,7 +217,7 @@ describe('shared Models and Plugin account state', () => {
     unsubscribe()
   })
 
-  it('shares one status read, synchronizes logout, and keeps advanced options off Models', async () => {
+  it('shares one status read, synchronizes logout, and keeps other advanced options off Models', async () => {
     const fetchMock = vi.fn(async (path: string) => {
       if (path === OPENAI_CODEX_RUNTIME_PATH) return Response.json({}, { status: 404 })
       if (path === OPENAI_CODEX_AUTH_LOGOUT_PATH) return json({ ok: true })
@@ -240,7 +240,12 @@ describe('shared Models and Plugin account state', () => {
     expect(models.getAllByText(en.signedIn)).toHaveLength(1)
     expect(models.getByText(en.quotaUnavailable)).toBeTruthy()
     expect(models.getByText(en.modelsAccountHelp)).toBeTruthy()
-    expect(models.queryByRole('checkbox')).toBeNull()
+    // The Models card intentionally exposes only the Daybreak shortcut; the
+    // remaining advanced capabilities stay in Plugin configuration.
+    expect(models.getAllByRole('checkbox').map(element => element.getAttribute('aria-label'))).toEqual([en.enableDaybreakBlue])
+    expect(models.queryByText(en.enableNativeCompaction)).toBeNull()
+    expect(models.queryByText(en.enableAutoReview)).toBeNull()
+    expect(models.queryByText(en.enableSearch)).toBeNull()
     fireEvent.click(models.getByRole('button', { name: en.manageAccounts }))
     fireEvent.click(models.getByRole('button', { name: en.signOutAll }))
     await waitFor(() => { expect(screen.getAllByText(en.signedOut)).toHaveLength(2) })

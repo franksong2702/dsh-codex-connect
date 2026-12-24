@@ -42,6 +42,7 @@ describe('OpenAI Codex proxy settings contract', () => {
     expect(DEFAULT_OPENAI_CODEX_SETTINGS.enableNewSessionFastMode).toBe(false)
     expect(DEFAULT_OPENAI_CODEX_SETTINGS.enableNewSubagentFastMode).toBe(false)
     expect(DEFAULT_OPENAI_CODEX_SETTINGS.enableNativeCompaction).toBe(false)
+    expect(DEFAULT_OPENAI_CODEX_SETTINGS.enableDaybreakBlue).toBe(false)
     expect(DEFAULT_OPENAI_CODEX_SETTINGS.autoReviewDisclosureAcknowledged).toBe(false)
     expect(DEFAULT_OPENAI_CODEX_SETTINGS.enableAutoReview).toBe(false)
     expect(DEFAULT_OPENAI_CODEX_SETTINGS.proxyUrl).toBe(DEFAULT_OPENAI_CODEX_PROXY_URL)
@@ -61,6 +62,7 @@ describe('OpenAI Codex proxy settings contract', () => {
     expect(legacy?.enableMediaTools).toBe(false)
     expect(decodeOpenAICodexSettings({ ...legacy, enableMediaTools: 'true' })).toBeUndefined()
     expect(() => resolveOpenAICodexSettings({ enableMediaTools: 1 } as never)).toThrow()
+    expect(legacy?.enableDaybreakBlue).toBe(false)
     expect(legacy?.proxyUrl).toBe(DEFAULT_OPENAI_CODEX_PROXY_URL)
     expect(legacy?.autoReviewDisclosureAcknowledged).toBe(false)
     expect(legacy?.enableAutoReview).toBe(false)
@@ -129,6 +131,15 @@ describe('OpenAI Codex proxy settings contract', () => {
       autoReviewDisclosureAcknowledged: true,
       enableAutoReview: true,
     })
+  })
+
+  it('keeps Daybreak Blue explicit, boolean, and off for legacy settings', () => {
+    expect(resolveOpenAICodexSettings({}).enableDaybreakBlue).toBe(false)
+    expect(configSettings(Config({ enableDaybreakBlue: true }))).toMatchObject({ enableDaybreakBlue: true })
+    expect(decodeOpenAICodexSettings({ ...DEFAULT_OPENAI_CODEX_SETTINGS, enableDaybreakBlue: true })?.enableDaybreakBlue).toBe(true)
+    expect(() => Config({ enableDaybreakBlue: 'yes' } as never)).toThrow()
+    expect(() => resolveOpenAICodexSettings({ enableDaybreakBlue: 'yes' } as never)).toThrow()
+    expect(decodeOpenAICodexSettings({ ...DEFAULT_OPENAI_CODEX_SETTINGS, enableDaybreakBlue: 'yes' })).toBeUndefined()
   })
 
   it('rejects unsafe active proxy values while preserving explicit activation semantics', () => {
