@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { getInstalledBrowserResponse as get, issueInstalledBrowserCookie } from './installed-browser-auth.mjs'
-import { ensureNativeToolExecution, ensureInstalledSessionData } from './installed-host-context.mjs'
+import { ensureNativeToolExecution, ensureInstalledSessionData, forkInstalledAgent } from './installed-host-context.mjs'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64')
 const PREFIX = 'codex-connect-image-result-v1:'
@@ -130,10 +130,7 @@ export async function checkInstalledImages(importHost, CodexConnect, toolsManife
     const forkFixture = async id => {
       if (typeof ctx.sessions.fork === 'function') return ctx.sessions.fork(agent.session, undefined, SessionId(id))
       const seed = agent.session.snapshotEvents()
-      const { agent: child } = await ctx.agents.create({
-        sessionId: SessionId(id), seed, inheritedEventCount: SessionLogOffset(seed.length),
-        meta: { parentSession: agent.session.id, isSeeded: true }, agentOptions: fixtureModel,
-      })
+      const { agent: child } = await forkInstalledAgent(ctx, agent, SessionId(id), fixtureModel, SessionLogOffset)
       assert.deepEqual(child.session.snapshotEvents().slice(0, seed.length), seed)
       return child.session
     }
