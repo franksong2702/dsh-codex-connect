@@ -9,6 +9,7 @@
         enableReserveFallback: false
         enableNativeCompaction: false
         enableMediaTools: false
+        enableDaybreakBlue: false
         enableImageTool: false
         enableImageGeneration: false
         enableAutoReview: false

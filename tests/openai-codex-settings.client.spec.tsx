@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ConfigForm, ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
 import { formatOpenAICodexResetAt, OpenAICodexSettings } from '../src/client/OpenAICodexSettings.tsx'
 import { OpenAICodexConfiguration, validContextEdits } from '../src/client/OpenAICodexConfiguration.tsx'
+import { OpenAICodexModelsCard } from '../src/client/OpenAICodexModelsCard.tsx'
+import { OpenAICodexAccountStore } from '../src/client/account-store.ts'
 import { en, zh } from '../src/client/locales.ts'
 import type { OpenAICodexSettingsKey } from '../src/client/locales.ts'
 import { DEFAULT_OPENAI_CODEX_SETTINGS } from '../src/settings-contract.ts'
@@ -141,6 +143,32 @@ afterEach(() => {
 })
 
 describe('OpenAI Codex Plugin configuration card', () => {
+  it('shows a directly usable Daybreak toggle on the Models card', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ status: 'signed-out' })))
+    const account = new OpenAICodexAccountStore()
+    const { scope, mutate } = settingsScopeFixture(true, { ...DEFAULT_OPENAI_CODEX_SETTINGS, enableDaybreakBlue: false })
+    render(<OpenAICodexModelsCard t={t} account={account} configScope={scope} />)
+    const toggle = await screen.findByRole('checkbox', { name: en.enableDaybreakBlue }) as HTMLInputElement
+    expect(toggle.checked).toBe(false)
+    fireEvent.click(toggle)
+    await waitFor(() => { expect(toggle.checked).toBe(true) })
+    expect(mutate).toHaveBeenCalledWith([{ op: 'set', path: ['enableDaybreakBlue'], value: true }], 0)
+    expect(await screen.findByText(en.daybreakSaved)).toBeTruthy()
+    account.dispose()
+  })
+
+  it('reports a refused direct Daybreak save without an unhandled rejection', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ status: 'signed-out' })))
+    const account = new OpenAICodexAccountStore()
+    const fixture = settingsScopeFixture(true)
+    fixture.mutate.mockRejectedValueOnce(new Error('refused'))
+    render(<OpenAICodexModelsCard t={t} account={account} configScope={fixture.scope} />)
+    fireEvent.click(await screen.findByRole('checkbox', { name: en.enableDaybreakBlue }))
+    expect(await screen.findByText(en.daybreakSaveFailed)).toBeTruthy()
+    expect((screen.getByRole('checkbox', { name: en.enableDaybreakBlue }) as HTMLInputElement).disabled).toBe(false)
+    account.dispose()
+  })
+
   it('ignores retired Reserve in capability counts and does not count an unsaved draft', async () => {
     vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => requestPath(input) === OPENAI_CODEX_MODEL_CATALOG_PATH
       ? json(modelCatalogFixture([{ id: 'gpt-5.6-luna', name: 'GPT-5.6 Luna' }])) : json({ status: 'signed-out' })))

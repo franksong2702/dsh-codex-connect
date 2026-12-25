@@ -111,6 +111,7 @@ const CONFIG_FIELDS = [
   'enableNewSessionFastMode',
   'enableNewSubagentFastMode',
   'enableNativeCompaction',
+  'enableDaybreakBlue',
   'proxyUrl',
   'enableMediaTools',
   'enableImageTool',
@@ -884,6 +885,17 @@ export function OpenAICodexConfiguration({ scope, t, activeModule, panelIdPrefix
             <span style={toggleCopyStyle}>
               <span style={labelStyle}>{t('enableNewSubagentFastMode')}</span>
               <span style={bodyStyle}>{t('enableNewSubagentFastModeHelp')}</span>
+            </span>
+          </label>
+          <label style={toggleRowStyle}>
+            <input
+              type="checkbox"
+              checked={draft.enableDaybreakBlue}
+              onChange={event => { update('enableDaybreakBlue', event.currentTarget.checked) }}
+            />
+            <span style={toggleCopyStyle}>
+              <span style={labelStyle}>{t('enableDaybreakBlue')}</span>
+              <span style={bodyStyle}>{t('enableDaybreakBlueHelp')}</span>
             </span>
           </label>
           <div role="group" aria-labelledby={`${panelPrefix}-native-context-label`} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

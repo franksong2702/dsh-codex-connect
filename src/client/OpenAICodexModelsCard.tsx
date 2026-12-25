@@ -10,6 +10,40 @@ export type OpenAICodexModelsCardInjected = Required<Pick<OpenAICodexSettingsInj
 
 const buttonStyle: CSSProperties = { padding: '6px 14px', border: '1px solid var(--dsw-alias-border-l2)', borderRadius: 999, background: 'transparent', color: 'inherit', font: 'inherit', fontSize: 14, cursor: 'pointer' }
 const secondaryStyle: CSSProperties = { fontSize: 12, lineHeight: '18px', color: 'var(--dsw-alias-label-secondary)' }
+const daybreakRowStyle: CSSProperties = { display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: 12, padding: '10px 12px', border: '1px solid var(--dsw-alias-border-l2)', borderRadius: 10, background: 'var(--dsw-alias-bg-layer-2, transparent)' }
+
+function DaybreakToggle({ t, configScope }: Pick<OpenAICodexModelsCardInjected, 't'> & { configScope?: OpenAICodexModelsCardInjected['configScope'] }) {
+  const subscribe = (listener: () => void): (() => void) => configScope?.subscribe(listener) ?? (() => undefined)
+  const snapshot = useSyncExternalStore(subscribe, () => configScope?.getSnapshot(), () => configScope?.getSnapshot())
+  const enabled = snapshot?.value?.enableDaybreakBlue === true
+  const writable = snapshot?.status === 'ready' && snapshot.writable
+  const [busy, setBusy] = useState(false)
+  const [feedback, setFeedback] = useState<'idle' | 'saved' | 'error'>('idle')
+  const toggle = async (value: boolean): Promise<void> => {
+    if (configScope === undefined || snapshot?.revision === undefined || !writable || busy) return
+    setBusy(true)
+    setFeedback('idle')
+    try {
+      const changed = await configScope.mutate([{ op: 'set', path: ['enableDaybreakBlue'], value }], snapshot.revision)
+      setFeedback(changed && configScope.getSnapshot().value?.enableDaybreakBlue === value ? 'saved' : 'error')
+    } catch {
+      setFeedback('error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <label style={daybreakRowStyle}>
+    <input type="checkbox" aria-label={t('enableDaybreakBlue')} checked={enabled} disabled={!writable || busy}
+      onChange={event => { void toggle(event.currentTarget.checked) }} />
+    <span style={{ display: 'flex', minWidth: 0, flexDirection: 'column', gap: 2 }}>
+      <span style={{ fontSize: 14, lineHeight: '20px', fontWeight: 600 }}>{t('enableDaybreakBlue')}</span>
+      <span style={secondaryStyle}>{t('enableDaybreakBlueHelp')}</span>
+      <span role="status" aria-live="polite" style={secondaryStyle}>
+        {busy ? t('daybreakSaving') : feedback === 'saved' ? t('daybreakSaved') : feedback === 'error' ? t('daybreakSaveFailed') : ''}
+      </span>
+    </span>
+  </label>
+}
 
 /** Native modality contains keyboard focus and restores it to More settings on close. */
 function ConfigurationDialog({ t, configScope, onClose }: Pick<OpenAICodexModelsCardInjected, 't' | 'configScope'> & { onClose: () => void }) {
@@ -78,6 +112,7 @@ export function OpenAICodexModelsCard({ t, account, configScope }: OpenAICodexMo
     <div style={{ marginTop: 12 }}>
       <AccountManager t={t} store={account} snapshot={snapshot} compact quotaExpanded={expanded} quotaControlsId={detailsId} onToggleQuota={() => { setExpanded(!expanded) }} />
     </div>
+    <DaybreakToggle t={t} configScope={configScope} />
     <AccountFeedback t={t} snapshot={snapshot} store={account} />
     {expanded && status.status === 'signed-in' && <div id={detailsId} style={{ borderTop: '1px solid var(--dsw-alias-border-l2)', marginTop: 12, paddingTop: 12 }}>
       <UsageLimits t={t} usage={status.usage} heading={false} {...status.quotaError === undefined ? {} : { quotaError: status.quotaError }} />

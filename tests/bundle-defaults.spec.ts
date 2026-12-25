@@ -10,6 +10,7 @@ describe('bundle defaults', () => {
     expect(patch).toContain('enableReserveFallback: false')
     expect(patch).toContain('enableNativeCompaction: false')
     expect(patch).toContain('enableMediaTools: false')
+    expect(patch).toContain('enableDaybreakBlue: false')
     expect(patch).toContain('enableImageTool: false')
     expect(patch).toContain('enableImageGeneration: false')
     expect(patch).toContain('enableAutoReview: false')

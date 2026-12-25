@@ -95,6 +95,7 @@ describe('OpenAI Codex Host settings integration', () => {
       enableNewSubagentFastMode: false,
       enableNativeCompaction: false,
       enableMediaTools: false,
+      enableDaybreakBlue: false,
       enableImageTool: false,
       enableImageGeneration: false,
       imageModelHint: '',
@@ -123,6 +124,7 @@ describe('OpenAI Codex Host settings integration', () => {
       enableImageGeneration: true,
       enableNewSessionFastMode: true,
       enableNewSubagentFastMode: true,
+      enableDaybreakBlue: true,
       imageModelHint: 'custom-image-route',
       searchModel: 'gpt-search-settings-test',
       searchMode: 'live',
@@ -138,7 +140,7 @@ describe('OpenAI Codex Host settings integration', () => {
       await expect(ctx.web.search({ query: 'enabled' })).rejects.toMatchObject({ code: 'WEB_PROVIDER_CREDENTIAL_MISSING' })
     })
     expect(ctx.settings.describe().find(entry => entry.ns === OpenAICodex.OPENAI_CODEX_SETTINGS_NS)?.value)
-      .toMatchObject({ imageModelHint: 'custom-image-route', enableNewSessionFastMode: true, enableNewSubagentFastMode: true })
+      .toMatchObject({ imageModelHint: 'custom-image-route', enableNewSessionFastMode: true, enableNewSubagentFastMode: true, enableDaybreakBlue: true })
     await expect(ctx.settings.update(OpenAICodex.OPENAI_CODEX_SETTINGS_NS, { imageModelHint: 'https://invalid.example' }))
       .rejects.toThrow()
     expect(ctx.settings.describe().find(entry => entry.ns === OpenAICodex.OPENAI_CODEX_SETTINGS_NS)?.value)

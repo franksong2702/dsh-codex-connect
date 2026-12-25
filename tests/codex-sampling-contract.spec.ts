@@ -25,13 +25,17 @@ it.each(['gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-
     ]
     return new Response(events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join(''), { headers: { 'content-type': 'text/event-stream' } })
   }))
-  const adapter = createOpenAICodexAdapter(credentials, () => undefined)
+  const adapter = createOpenAICodexAdapter(
+    credentials, () => undefined,
+    undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+    () => true,
+  )
   const chunks: unknown[] = []
   for await (const _chunk of adapter.stream({ provider: 'openai-codex', model, messages: [], ...(temperature === undefined ? {} : { temperature }), maxTokens: 128 })) { chunks.push(_chunk) }
   expect(bodies, JSON.stringify(chunks)).toHaveLength(1)
   expect(bodies[0]).not.toHaveProperty('temperature')
   expect(chunks).toEqual(expect.arrayContaining([expect.objectContaining({ type: 'finish', reason: { kind: 'stop' } })]))
-  expect(bodies[0]).toMatchObject({ model, stream: true, store: false })
+  expect(bodies[0]).toMatchObject({ model, stream: true, store: false, access_programs: { cyber: 'daybreak_blue' } })
 })
 
 
@@ -45,6 +49,28 @@ it('composes after payload replacement and retains supported fields without muta
   expect(await projected.onPayload!({}, model)).toEqual({ model: model.id, reasoning: body.reasoning, text: body.text, tool_choice: 'auto' })
   expect(body.temperature).toBe(0.5)
   expect(options.onPayload).toBe(onPayload)
+})
+
+it('adds Daybreak Blue only to opted-in Codex Responses payloads without mutating caller data', async () => {
+  const model = openaiCodexProvider().getModels()[0]!
+  const body = Object.freeze({ model: model.id, access_programs: Object.freeze({ other: 'preserved' }) })
+  const enabled = codexRequestOptions('openai-codex', model, { onPayload: async () => body }, true)!
+  await expect(enabled.onPayload!({}, model)).resolves.toEqual({
+    model: model.id,
+    access_programs: { other: 'preserved', cyber: 'daybreak_blue' },
+  })
+  expect(body).toEqual({ model: model.id, access_programs: { other: 'preserved' } })
+  const disabled = codexRequestOptions('openai-codex', model, { onPayload: async () => body })!
+  await expect(disabled.onPayload!({}, model)).resolves.toBe(body)
+
+  const conflicting = codexRequestOptions('openai-codex', model, {
+    onPayload: async () => ({ access_programs: { cyber: 'another_program' } }),
+  }, true)!
+  await expect(conflicting.onPayload!({}, model)).rejects.toThrow('refusing to overwrite')
+  const malformed = codexRequestOptions('openai-codex', model, {
+    onPayload: async () => ({ access_programs: 'invalid' }),
+  }, true)!
+  await expect(malformed.onPayload!({}, model)).rejects.toThrow('access_programs must be an object')
 })
 
 it('preserves sampling for foreign provider and non-Codex API routes', () => {
