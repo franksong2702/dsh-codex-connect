@@ -71,3 +71,23 @@ export async function createInstalledHostContext(profilePackagePath, hostPackage
     importProfile: specifier => from(profilePath, specifier),
   }
 }
+
+/** Fork a completed, flushed Session through the published Host, retaining its exact inherited prefix.
+ * 0.4 rejects seeded AgentRegistry.create(); the modern data fork owns persistence and transfers the writer.
+ * Older hosts retain the established seeded create path. No fallback after a real fork error.
+ */
+export async function forkInstalledAgent(ctx, parent, childId, agentOptions, toOffset) {
+  const seed = parent.session.snapshotEvents()
+  const last = seed.at(-1)
+  if (last === undefined || last.seq !== seed.length - 1) throw new Error('Cannot fork a missing or non-contiguous session prefix')
+  const view = typeof parent.session.readonlyView === 'function' ? parent.session.readonlyView() : undefined
+  if (typeof view?.fork === 'function' && typeof ctx.agents.createFromData === 'function') {
+    await ctx.sessions.flush(parent.session)
+    const data = await view.fork(childId, { at: last.seq, meta: { parentSession: parent.id } })
+    return ctx.agents.createFromData(data, { agentOptions })
+  }
+  return ctx.agents.create({
+    sessionId: childId, seed, inheritedEventCount: toOffset(seed.length),
+    meta: { parentSession: parent.id, isSeeded: true }, agentOptions,
+  })
+}

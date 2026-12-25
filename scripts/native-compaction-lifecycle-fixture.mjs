@@ -1,5 +1,5 @@
 import { selectPersistencePlugin } from './persistence-plugin-fixture.mjs'
-import { ensureNativeToolExecution, ensureInstalledSessionData } from './installed-host-context.mjs'
+import { ensureNativeToolExecution, ensureInstalledSessionData, forkInstalledAgent } from './installed-host-context.mjs'
 /** Offline lifecycle fixture shared by source tests and fresh-process installed-host checks. */
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -258,12 +258,7 @@ export async function runNativeLifecyclePhase(phase, { root, importHost, plugin,
       const lastEnd = seed.findLast(event => event.type === 'turn/end')
       assert.ok(lastStart && lastEnd && lastEnd.seq > lastStart.seq, 'fork only a completed-turn prefix')
       // A live Session alone does not own a writer on handle-based hosts. Use the public factory.
-      const childHandle = await ctx.agents.create({
-        sessionId: sessions.SessionId(CHILD), seed,
-        inheritedEventCount: sessions.SessionLogOffset(seed.length),
-        meta: { parentSession: agent.id, isSeeded: true },
-        agentOptions: selection,
-      })
+      const childHandle = await forkInstalledAgent(ctx, agent, sessions.SessionId(CHILD), selection, sessions.SessionLogOffset)
       const child = childHandle.agent.session
       assert.deepEqual(child.snapshotEvents().slice(0, seed.length), seed)
       await ctx.sessions.flush(child)

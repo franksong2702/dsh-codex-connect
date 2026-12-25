@@ -35,7 +35,8 @@ export async function runNativeAutomaticScenario(scenario, { root, importHost, p
   let phase = 'history'
   let ctx
   const pressure = ['pressure', 'below-threshold', 'auto-disabled', 'repeated-pressure', 'unshrinkable-tail'].includes(scenario)
-  const capacity = pressure ? 8192 : 200000
+  let capacity = pressure ? 8192 : 200000
+  let modernPolicy = false
   globalThis.fetch = async (url, init) => {
     assert.equal(String(url), 'https://chatgpt.com/backend-api/codex/responses')
     assert.equal(init.method, 'POST')
@@ -47,7 +48,11 @@ export async function runNativeAutomaticScenario(scenario, { root, importHost, p
     if (body.input.some(item => item.type === 'compaction_trigger')) {
       nativeCount += 1
       if (scenario === 'overflow-no-progress') return rejection(false)
-      return sse({ type: 'compaction', id: `cmp_automatic_${nativeCount}`, encrypted_content: `synthetic-automatic-${nativeCount}` })
+      // 0.4 compacts the whole answered history; a tiny synthetic checkpoint now
+      // legitimately shrinks this one-turn sample. Return a deliberately non-shrinking
+      // opaque checkpoint to exercise the same no-mutation safety invariant.
+      const opaque = modernPolicy && scenario === 'unshrinkable-tail' ? 'opaque-fixture-'.repeat(25000) : `synthetic-automatic-${nativeCount}`
+      return sse({ type: 'compaction', id: `cmp_automatic_${nativeCount}`, encrypted_content: opaque })
     }
     ordinaryCount += 1
     if (phase !== 'history' && !pressure) {
@@ -55,7 +60,8 @@ export async function runNativeAutomaticScenario(scenario, { root, importHost, p
       if (scenario === 'overflow-bounded' || ordinaryCount === 3) return rejection(true)
     }
     const long = scenario !== 'below-threshold' && (phase === 'history' || scenario === 'repeated-pressure')
-    return sse(text(long ? 'Synthetic historical reasoning and decisions. '.repeat(scenario === 'unshrinkable-tail' ? 1200 : 400) : 'Continued after automatic acceptance.'))
+    const repeats = scenario === 'unshrinkable-tail' ? 1200 : modernPolicy && scenario === 'repeated-pressure' && phase !== 'history' ? 800 : 400
+    return sse(text(long ? 'Synthetic historical reasoning and decisions. '.repeat(repeats) : 'Continued after automatic acceptance.'))
   }
   try {
     const modules = await Promise.all([
@@ -76,8 +82,27 @@ export async function runNativeAutomaticScenario(scenario, { root, importHost, p
     await ctx.plugin(loop.default)
     await ctx.plugin(meter.default)
     await ctx.plugin(selectPersistencePlugin(persistence), { root: join(root, scenario, 'sessions'), compression, packChunks: true })
+    // Hosts before 0.4 emit only request-error; 0.4 emits request-finish for every attempt.
+    // These observers delegate unchanged and report the actual event carrying the error.
+    let failureEvent = 'agent/request-error'
     ctx.on('agent/request-error', async ({ failure }, next) => { failures.push(failure.code); return next() })
-    await ctx.plugin(compaction.default, { auto: scenario !== 'auto-disabled', thresholdRatio: 0.8, headroomTokens: 1024, maxTokens: 1024, retainTokens: 0, compactionRetries: 0, maxOverflowRetries: 1 })
+    ctx.on('agent/request-finish', async ({ reason }, next) => {
+      if (reason.kind === 'error' && reason.failure !== undefined) {
+        failureEvent = 'agent/request-finish'
+        failures.push(reason.failure.code)
+      }
+      return next()
+    })
+    // 0.4 removes compactionRetries and makes verbatim retention opt-in. Preserve the
+    // fixture's zero retained tail and bounded retries using the actual Host's schema.
+    modernPolicy = Object.hasOwn(compaction.default.Config?.dict ?? {}, 'maxSummaryOmissions')
+    // 0.4 rejects summary inputs that do not fit with the explicit output reservation.
+    // Keep synthetic pressure above 80% but within the actual context window.
+    if (modernPolicy && pressure) capacity = scenario === 'unshrinkable-tail' ? 16000 : 11500
+    const compactionPolicy = modernPolicy
+      ? { retainTail: true, maxSummaryOmissions: 0 }
+      : { compactionRetries: 0 }
+    await ctx.plugin(compaction.default, { auto: scenario !== 'auto-disabled', thresholdRatio: 0.8, headroomTokens: 1024, maxTokens: 1024, retainTokens: 0, ...compactionPolicy, maxOverflowRetries: 1 })
     await ctx.plugin(plugin, { enableNativeCompaction: true, contextWindowOverrides: { [MODEL]: capacity } })
     const { agent } = await ctx.agents.create({ sessionId: sessions.SessionId(`automatic-${scenario}`), agentOptions: { provider: PROVIDER, model: MODEL, reasoningEffort: llm.ReasoningEffortId('low') } })
     const send = async value => {
@@ -100,7 +125,7 @@ export async function runNativeAutomaticScenario(scenario, { root, importHost, p
     await send('Continue the work.')
     if (scenario === 'repeated-pressure') await send('Continue through a second automatic compaction.')
     const expectedNative = ['below-threshold', 'auto-disabled', 'other-error'].includes(scenario) ? 0 : scenario === 'repeated-pressure' ? 2 : 1
-    assert.equal(nativeCount, expectedNative)
+    assert.equal(nativeCount, expectedNative, JSON.stringify({ scenario, measured, capacity, ordinaryCount, failureCodes: failures, events: agent.session.snapshotEvents().filter(event => event.type === 'compaction/end' || event.type === 'turn/end').map(event => ({ type: event.type, data: event.data })), requests: wires.map(wire => ({ model: wire.model, max_output_tokens: wire.max_output_tokens, lastInput: JSON.stringify(wire.input.at(-1)).slice(0, 400) })) }))
     const success = ['pressure', 'overflow', 'repeated-pressure'].includes(scenario)
     const replaced = success || scenario === 'overflow-bounded'
     const events = agent.session.snapshotEvents()
@@ -109,7 +134,7 @@ export async function runNativeAutomaticScenario(scenario, { root, importHost, p
       && event.data.message.source?.kind === 'system-prompt' && event.surfaceOp?.op === 'replace'
       && event.surfaceOp.startSeq === event.surfaceOp.endSeq).length
     const surfaceReplacements = agent.session.surface.replaceGeneration - originalReplaceGeneration - promptRefreshes
-    assert.equal(surfaceReplacements, replaced ? expectedNative : 0)
+    assert.equal(surfaceReplacements, replaced ? expectedNative : 0, JSON.stringify({ scenario, measured, capacity, events: events.filter(event => event.type === 'compaction/end').map(event => event.data) }))
     if (replaced) {
       assert.ok(checkpoint(agent.session), 'automatic transaction must create a real checkpoint')
       const finalInput = wires.at(-1).input
@@ -150,7 +175,7 @@ export async function runNativeAutomaticScenario(scenario, { root, importHost, p
     const files = await readdir(join(root, scenario, 'sessions'), { recursive: true })
     assert.ok(files.some(file => /\.jsonl(?:\.zstd)?$/u.test(file)), 'the real JSONL writer must persist the session')
     // Checkpoint contents are fixture-only. Keep output restricted to measured control-flow facts.
-    return { scenario, syntheticOnly: true, trigger: pressure ? 'agent/pre-step' : 'agent/request-error', nativeRequests: nativeCount, ordinaryRequests: ordinaryCount, surfaceReplacements, failureCodes: failures, measuredTokensBefore: measured }
+    return { scenario, syntheticOnly: true, trigger: pressure ? 'agent/pre-step' : failureEvent, nativeRequests: nativeCount, ordinaryRequests: ordinaryCount, surfaceReplacements, failureCodes: failures, measuredTokensBefore: measured }
   } finally {
     try { await ctx?.fiber.dispose() } finally {
       globalThis.fetch = priorFetch
