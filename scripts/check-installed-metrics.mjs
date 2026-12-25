@@ -31,7 +31,9 @@ export async function checkInstalledMetrics(importHost, CodexConnect, profilePac
       const wire = JSON.parse(body)
       assert.equal(wire.model, 'gpt-6-astra')
       assert.equal(wire.prompt_cache_key, 'installed-metrics-fixture')
-      assert.ok(wire.instructions.includes('Synthetic installed request instructions'))
+      assert.equal(wire.instructions, undefined)
+      assert.equal(wire.input[0].role, 'developer')
+      assert.ok(wire.input[0].content.includes('Synthetic installed request instructions'))
       assert.ok(wire.tools.some(tool => tool.name === 'fixture_tool'))
       assert.ok(wire.input.some(message => message.role === 'user'
         && message.content.some(block => block.text === 'Synthetic installed user message')))

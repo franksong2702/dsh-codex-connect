@@ -171,12 +171,13 @@ describe('OpenAI Codex compaction request', () => {
     expect(body).toMatchObject({
       model: 'gpt-5.6-sol',
       store: false,
-      instructions: 'Preserve decisions and unresolved work.',
       include: ['reasoning.encrypted_content'],
       prompt_cache_key: 'session-compaction',
     })
+    expect(body).not.toHaveProperty('instructions')
     expect(body).not.toHaveProperty('max_output_tokens')
     expect(body.input).toEqual([
+      { role: 'developer', content: 'Preserve decisions and unresolved work.' },
       reasoningItem,
       {
         type: 'function_call',

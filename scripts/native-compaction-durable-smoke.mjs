@@ -125,7 +125,9 @@ async function child(phase, root) {
     }
     if (controlled && ['native', 'resume'].includes(stage)) {
       try {
-        const retainedMatches = stage === 'resume' ? digest(JSON.stringify(input.slice(0, input.findIndex(item => item?.type === 'compaction')))) === state.retained_input_digest : undefined
+        // The system prompt leads the input as a developer item; it is not part of the retained history.
+        const history = input[0]?.role === 'developer' ? input.slice(1) : input
+        const retainedMatches = stage === 'resume' ? digest(JSON.stringify(history.slice(0, history.findIndex(item => item?.type === 'compaction')))) === state.retained_input_digest : undefined
         assertControlledPayload(state.caseName, stage, body, state.label, stage === 'native' ? retainedProjection(input) : undefined, checkpointMatches, retainedMatches)
       } catch (error) {
         ledger.guard_failure ??= safeError(error)

@@ -109,7 +109,7 @@ describe.each(models)('$id', ({ id, name, contextWindow }) => {
     expect(readImageRequest).toHaveBeenCalledOnce()
     expect(wire).toMatchObject({ model: id, stream: true, store: false, reasoning: { effort: 'high' }, parallel_tool_calls: true,
       tools: [expect.objectContaining({ type: 'function', name: 'lookup' })],
-      input: [expect.objectContaining({ role: 'user', content: expect.arrayContaining([{ type: 'input_image', detail: 'auto', image_url: `data:image/png;base64,${data.toString('base64')}` }]) })],
+      input: [expect.objectContaining({ role: 'developer' }), expect.objectContaining({ role: 'user', content: expect.arrayContaining([{ type: 'input_image', detail: 'auto', image_url: `data:image/png;base64,${data.toString('base64')}` }]) })],
     })
     expect(wire).not.toHaveProperty('service_tier')
     expect(wire).not.toHaveProperty('max_output_tokens')
