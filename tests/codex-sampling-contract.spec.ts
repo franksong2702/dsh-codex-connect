@@ -1,6 +1,7 @@
 import { zstdDecompressSync } from 'node:zlib'
 import { afterEach, expect, it, vi } from 'vitest'
 import { codexRequestOptions } from '../src/codex-request-options.ts'
+import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { openaiCodexProvider } from '@earendil-works/pi-ai/providers/openai-codex'
 import { createOpenAICodexAdapter } from '../src/adapter.ts'
 import type { OpenAICodexCredentialStore } from '../src/store.ts'
@@ -62,4 +63,38 @@ it('projects a frozen payload and preserves hook errors rather than swallowing c
   expect(await codexRequestOptions('openai-codex', model, options)!.onPayload!({}, model)).toEqual({ input: [], text: body.text })
   const failure = new Error('synthetic payload hook failure')
   await expect(codexRequestOptions('openai-codex', model, { onPayload() { throw failure } })!.onPayload!({}, model)).rejects.toBe(failure)
+})
+
+it.each(['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-sol'])('sends the system prompt as a stable leading developer item on the real Codex request for %s', async model => {
+  const token = 'header.' + Buffer.from(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: 'synthetic' } })).toString('base64url') + '.signature'
+  const credentials = { captureActiveAccount: async () => credentials,
+    read: async () => ({ type: 'oauth', accountId: 'synthetic', access: token, refresh: 'synthetic', expires: Date.now() + 3600000 }),
+  } as unknown as OpenAICodexCredentialStore
+  const bodies: Record<string, unknown>[] = []
+  vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init?: RequestInit) => {
+    const raw = new Headers(init?.headers).get('content-encoding') === 'zstd' ? zstdDecompressSync(init?.body as Uint8Array).toString() : String(init?.body)
+    bodies.push(JSON.parse(raw))
+    const completed = { type: 'response.completed', response: { id: 'synthetic', status: 'completed', output: [], usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 } } }
+    return new Response('data: ' + JSON.stringify(completed) + '\n\n', { headers: { 'content-type': 'text/event-stream' } })
+  }))
+  const adapter = createOpenAICodexAdapter(credentials, () => undefined)
+  const user = (text: string) => createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } })
+  for (const messages of [[user('one')], [user('one'), user('two')]]) {
+    for await (const _chunk of adapter.stream({ provider: 'openai-codex', model, system: 'Synthetic system prompt.', messages })) { /* drain */ }
+  }
+  expect(bodies).toHaveLength(2)
+  const [first, second] = bodies.map(body => body['input'] as unknown[])
+  for (const body of bodies) expect(body).not.toHaveProperty('instructions')
+  expect(first![0]).toEqual({ role: 'developer', content: 'Synthetic system prompt.' })
+  expect(second!.slice(0, first!.length)).toEqual(first)
+  expect(second!.filter(item => (item as { role?: string }).role === 'developer')).toHaveLength(1)
+})
+
+it('moves instructions for native compaction too and leaves payloads it cannot project unchanged', async () => {
+  const model = openaiCodexProvider().getModels()[0]!
+  const project = (payload: unknown) => codexRequestOptions('openai-codex', model, {})!.onPayload!(payload, model)
+  const user = { role: 'user', content: 'synthetic' }
+  const compaction = Object.freeze({ instructions: 'Synthetic system prompt.', input: Object.freeze([user, { type: 'compaction_trigger' }]) })
+  expect(await project(compaction)).toEqual({ input: [{ role: 'developer', content: 'Synthetic system prompt.' }, user, { type: 'compaction_trigger' }] })
+  for (const payload of [{ instructions: '', input: [user] }, { instructions: 'no input array' }, { input: [user] }]) expect(await project(payload)).toEqual(payload)
 })
