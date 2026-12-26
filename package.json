@@ -212,7 +212,7 @@
     "clsx": "^2.0.0",
     "diff": "^9.0.0",
     "eslint": "^10.10.0",
-    "immer": "^10.1.1",
+    "immer": "^11.2.26",
     "katex": "0.18.9",
     "jsdom": "29.1.1",
     "mdast-util-from-markdown": "^2.0.3",
