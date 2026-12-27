@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, isAbsolute } from 'node:path'
 import { createHash } from 'node:crypto'
 import { zstdDecompressSync } from 'node:zlib'
-import { ensureNativeToolExecution, ensureInstalledSessionData } from './installed-host-context.mjs'
+import { createInstalledFixtureAgent, ensureNativeToolExecution, ensureInstalledSessionData } from './installed-host-context.mjs'
 
 /** Packed plugin retirement/migration checks; synthetic account and HTTP only, no tool body. */
 export async function checkInstalledRetiredReserve(importHost, CodexConnect) {
@@ -62,7 +62,7 @@ export async function checkInstalledRetiredReserve(importHost, CodexConnect) {
     assert.equal(CodexConnect.resolveOpenAICodexSettings({ enableReserveFallback: true }).enableReserveFallback, false)
     assert.equal((await ctx.llm.listModels('openai-codex')).some(model => model.id === 'gpt-reserve'), false)
     await assert.rejects(ctx.llm.prepareCall({ provider: 'openai-codex', model: 'gpt-reserve' }), /Luna Reserve has been removed/)
-    const legacy = await ctx.agentLoop.create(SessionId('legacy-reserve-fixture'), { provider: 'openai-codex', model: 'gpt-reserve' })
+    const legacy = await createInstalledFixtureAgent(ctx, SessionId('legacy-reserve-fixture'), { provider: 'openai-codex', model: 'gpt-reserve' })
     const send = async agent => {
       agent.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'Synthetic migration check; no tool use.' }] }))
       await agent.whenIdle()

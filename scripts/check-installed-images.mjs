@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { getInstalledBrowserResponse as get, issueInstalledBrowserCookie } from './installed-browser-auth.mjs'
-import { ensureNativeToolExecution, ensureInstalledSessionData, forkInstalledAgent } from './installed-host-context.mjs'
+import { createInstalledFixtureAgent, ensureNativeToolExecution, ensureInstalledSessionData, forkInstalledAgent } from './installed-host-context.mjs'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64')
 const PREFIX = 'codex-connect-image-result-v1:'
@@ -126,7 +126,7 @@ export async function checkInstalledImages(importHost, CodexConnect, toolsManife
       ctx.on('tools/result', (exec, result) => { outcomes.set(exec.callId, result) }, { global: true })
     }
     const fixtureModel = { provider: separatePtc === undefined ? 'openai-codex' : 'synthetic-images', model: 'gpt-6-astra' }
-    const agent = await ctx.agentLoop.create(SessionId('image-fixture'), fixtureModel, { cwd: directory })
+    const agent = await createInstalledFixtureAgent(ctx, SessionId('image-fixture'), fixtureModel, { cwd: directory })
     const forkFixture = async id => {
       if (typeof ctx.sessions.fork === 'function') return ctx.sessions.fork(agent.session, undefined, SessionId(id))
       const seed = agent.session.snapshotEvents()
@@ -235,7 +235,7 @@ export async function checkInstalledImages(importHost, CodexConnect, toolsManife
     const bridgeExecute = async provider => {
       const owner = separatePtc === undefined
         ? { id: bridgeSession.id, session: bridgeSession, options: { provider, model: 'synthetic' } }
-        : await ctx.agentLoop.create(SessionId(`image-handle-fixture-${bridgeIndex++}`), { provider, model: 'synthetic' })
+        : await createInstalledFixtureAgent(ctx, SessionId(`image-handle-fixture-${bridgeIndex++}`), { provider, model: 'synthetic' })
       const value = await executeStandalone(owner,
         'compatibility_image_echo', {}, 'handle-fixture')
       assert.equal(value.isError, false, JSON.stringify(value))
