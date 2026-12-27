@@ -72,6 +72,17 @@ export async function createInstalledHostContext(profilePackagePath, hostPackage
   }
 }
 
+/** Create a real fixture agent through the installed Host contract.
+ * 0.4.0-alpha.2 removes AgentLoop.create; the registry handle belongs to the
+ * caller context and is disposed with its fiber. Retain the old host path.
+ */
+export async function createInstalledFixtureAgent(ctx, sessionId, agentOptions, meta) {
+  if (typeof ctx.agentLoop?.create === 'function') return ctx.agentLoop.create(sessionId, agentOptions, meta)
+  const handle = await ctx.agents.create({ sessionId, agentOptions, ...(meta === undefined ? {} : { meta }) })
+  if (ctx.agents.get(sessionId) !== handle.agent) throw new Error('Installed Host did not register the fixture Agent')
+  return handle.agent
+}
+
 /** Fork a completed, flushed Session through the published Host, retaining its exact inherited prefix.
  * 0.4 rejects seeded AgentRegistry.create(); the modern data fork owns persistence and transfers the writer.
  * Older hosts retain the established seeded create path. No fallback after a real fork error.
