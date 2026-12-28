@@ -21,6 +21,17 @@ function excludeHostSession(f: Awaited<ReturnType<typeof setup>>, agent: Agent) 
   expect(f.ctx.agents.get(agent.id)).toBe(agent)
   expect(f.ctx.sessions.get(agent.id)).toBeUndefined()
 }
+const start = (f: Awaited<ReturnType<typeof setup>>, id: string) => f.ctx.agents.create({
+  sessionId: SessionId(id), agentOptions: { provider: 'openai-codex', model },
+})
+/** Change the live registry once, while the first saved Task state is being read. */
+function duringFirstRead(change: () => Promise<unknown>) {
+  const read = AtomicTaskDocumentStore.prototype.read
+  vi.spyOn(AtomicTaskDocumentStore.prototype, 'read').mockImplementationOnce(async function (this: AtomicTaskDocumentStore<unknown>, id) {
+    await change()
+    return read.call(this, id)
+  })
+}
 it('rc2 ordinary requests can use a session outside the host store without Task state', async () => {
   const f = await setup()
   excludeHostSession(f, f.agent)
@@ -60,6 +71,32 @@ async function separateObserver(f: Awaited<ReturnType<typeof setup>>, seeded = f
   excludeHostSession(f, observer)
   return observer
 }
+it.each(['starts', 'ends'])('rc2 completes a separate-session request when an unrelated agent %s during Task reads', async change => {
+  const f = await setup()
+  const other = change === 'ends' ? await start(f, 'unrelated-agent') : undefined
+  excludeHostSession(f, f.agent)
+  duringFirstRead(() => other?.dispose() ?? start(f, 'unrelated-agent'))
+  await send(f.agent)
+  expect(f.calls(), JSON.stringify(f.agent.session.snapshotEvents().findLast(e => e.type === 'turn/end'))).toBe(1)
+  expect(await f.store.read(f.agent.id)).toBeUndefined()
+})
+it('rc2 refuses a separate-session request when an agent with v2 state starts during Task reads', async () => {
+  const f = await setup(2)
+  const source = await f.store.read(f.agent.id)
+  if (source?.version !== 2) throw new Error('v2 required')
+  const caller = (await start(f, 'separate-caller')).agent
+  excludeHostSession(f, caller)
+  await f.handle.dispose()
+  duringFirstRead(async () => {
+    const h = (await start(f, 'late-retained-agent')).agent.session.header
+    await f.store.update(h.id, () => ({ ...source, sessionId: h.id,
+      sessionKey: taskIdentity(JSON.stringify([h.id, h.createdAt, h.cwd ?? '', h.isSeeded, h.parentSession ?? ''])) }))
+  })
+  await send(caller)
+  expect(f.calls()).toBe(0)
+  expect(caller.session.snapshotEvents().findLast(e => e.type === 'turn/end')?.data)
+    .toMatchObject({ reason: { kind: 'error', error: { message: 'TASK_LIVE_ROOT_REQUIRED' } } })
+})
 it('rc2 permits independent observer ordinary and auxiliary requests without Task state', async () => {
   const f = await setup()
   const observer = await separateObserver(f)

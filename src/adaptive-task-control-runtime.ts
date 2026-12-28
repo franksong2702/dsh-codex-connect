@@ -11,6 +11,7 @@ import type { AdaptiveTaskCommand, AdaptiveTaskState } from './adaptive-task-con
 import { TaskV1Recovery, hasTaskMarker } from './task-v1-recovery.ts'
 import { publicTaskCommandAllowed } from './adaptive-task-publication.ts'
 import { AdaptiveTaskStore, AtomicTaskDocumentStore, taskFailure, taskIdentity } from './adaptive-task-store.ts'
+import type { TaskDocument } from './adaptive-task-store.ts'
 import { childUnresolved, parseTaskLedger } from './adaptive-task-delegation-contract.ts'
 import type { TaskLedgerDocument } from './adaptive-task-delegation-contract.ts'
 import { AdaptiveTaskDelegationLedger } from './adaptive-task-delegation-ledger.ts'
@@ -25,8 +26,11 @@ export interface TaskControlOptions {
   directory: string
   artifacts(identity: LedgerIdentity): TaskDelegationArtifacts
 }
+type Stored = TaskDocument | TaskLedgerDocument
+/** Endless agent churn is refused instead of awaited. */
+const MAX_LIVE_AGENT_PASSES = 64
 export class AdaptiveTaskControlRuntime {
-  private readonly store: AtomicTaskDocumentStore<ReturnType<typeof parseTaskLedger>>
+  private readonly store: AtomicTaskDocumentStore<Stored>
   private readonly v1: TaskV1Recovery
   private readonly ledger: AdaptiveTaskDelegationLedger
   private readonly host: TaskRecoveryHost
@@ -103,23 +107,34 @@ export class AdaptiveTaskControlRuntime {
       return undefined
     }
   }
-  private recheckLiveAgents(live: readonly Agent[]): void {
-    const current = this.agents.list()
-    if (current.length !== live.length || current.some((candidate, index) => candidate !== live[index])) taskFailure('TASK_CHILD_BINDING_MISMATCH')
+  /** Check the retained state of every live agent, including those that start while others are read. */
+  private async readLiveAgents(live: readonly Agent[], check: (candidate: Agent, state: Stored | undefined) => void): Promise<ReadonlySet<Agent>> {
+    const read = new Set<Agent>()
+    let unread = live
+    for (let pass = 0; unread.length > 0; pass++) {
+      if (pass === MAX_LIVE_AGENT_PASSES) taskFailure('TASK_CHILD_BINDING_MISMATCH')
+      for (const candidate of unread) {
+        read.add(candidate)
+        check(candidate, await this.store.read(candidate.id))
+      }
+      unread = this.agents.list().filter(candidate => !read.has(candidate))
+    }
+    return read
   }
   /** Decline Task authority unless the relevant journals and live registry still describe ordinary work. */
   private async ordinaryWithoutVerifiedOwnership(agent: Agent, ancestry: readonly string[], error: unknown): Promise<false> {
-    const live = this.agents.list()
     const related = new Set([agent.id, ...ancestry])
-    for (const id of new Set([...related, ...live.map(candidate => candidate.id)])) {
+    const relatedAgents = () => [...related].map(id => this.agents.get(SessionId(id)))
+    const before = relatedAgents(), live = this.agents.list()
+    for (const id of related) {
       const doc = await this.store.read(id)
-      if (doc?.version === 2) throw error
-      if (!related.has(id)) continue
       const session = this.sessions.get(SessionId(id))
       if (doc !== undefined || (session !== undefined && hasTaskMarker(session))) throw error
     }
+    await this.readLiveAgents(live, (_candidate, state) => { if (state?.version === 2) throw error })
+    // Unrelated agents may come and go; this agent and its ancestors may not change.
+    if (relatedAgents().some((candidate, index) => candidate !== before[index])) taskFailure('TASK_CHILD_BINDING_MISMATCH')
     if (JSON.stringify(taskDurableAncestors(this.ctx, agent)) !== JSON.stringify(ancestry)) taskFailure('TASK_CHILD_BINDING_MISMATCH')
-    this.recheckLiveAgents(live)
     return false
   }
   /** Both durable ancestry and actual live ownership route descendants to the rejecting executor. */
@@ -135,20 +150,18 @@ export class AdaptiveTaskControlRuntime {
       if (!live.includes(agent) || (observerSource !== undefined && !live.includes(observerSource))) {
         taskFailure('TASK_LIVE_ROOT_REQUIRED')
       }
-      for (const candidate of live) {
-        const state = await this.store.read(candidate.id)
+      const read = await this.readLiveAgents(live, (candidate, state) => {
         if (state?.version === 2 || ((candidate === agent || candidate === observerSource) && state !== undefined)) {
           taskFailure('TASK_LIVE_ROOT_REQUIRED')
         }
-      }
+      })
       if (!this.isSeparateSession(agent, session)
         || (observerSource === undefined ? session.header.parentSession !== undefined
           : this.separateObserverSource(agent, session) !== observerSource || observerSource.session !== sourceSession)
-        || live.some(candidate => this.bound.has(candidate) || this.attaching.has(candidate))
+        || [...read].some(candidate => this.bound.has(candidate) || this.attaching.has(candidate))
         || hasTaskMarker(session) || (sourceSession !== undefined && hasTaskMarker(sourceSession))) {
         taskFailure('TASK_LIVE_ROOT_REQUIRED')
       }
-      this.recheckLiveAgents(live)
       return false
     }
     if (!legacyOwnership) {

@@ -8,6 +8,7 @@ const packageVersion = (JSON.parse(
 // These source integration fixtures use the pinned compilation SDK.
 const developmentSdkFixtures = [
   'tests/adaptive-task-http.spec.ts',
+  'tests/adaptive-task-live-registry.spec.ts',
   'tests/adaptive-task-recovery-runtime.spec.ts',
   'tests/image-edit-session.spec.ts',
   'tests/native-compaction-automatic.spec.ts',
