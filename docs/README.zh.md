@@ -8,21 +8,21 @@
 
 ### 1. 安装
 
-先运行 `dsh --version`。如果版本是 DSH `0.2.2-rc.5`，可以装入 Web profile：
+先运行 `dsh --version`。如果版本是 DSH `0.4.0-rc.1`，可以装入 Web profile：
 
 ```sh
-dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.16
+dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.28
 dsh web
 ```
 
 | 要求 | 已验证的默认组合 |
 | --- | --- |
-| DeepSeek Harness | `0.2.2-rc.5`（2026-12-12 的 DSH npm `latest`，宿主包版本须一致） |
-| Codex Connect | `0.2.0-alpha.16`（2026-12-12 的 npm `latest`） |
-| Node.js | `此宿主要求 >=24.9.0` |
+| DeepSeek Harness | `0.4.0-rc.1`（2026-12-29 的 DSH npm `latest`，宿主包版本须一致） |
+| Codex Connect | `0.2.0-alpha.28`（2026-12-29 的 npm `latest` 与 `alpha`） |
+| Node.js | `^24.22.3 \|\| >=26.13.1` |
 | 账户 | 支持所选 Codex 模型的 ChatGPT OAuth 账户 |
 
-在这个精确的 DSH 版本上，`dsh-codex-connect@latest` 解析为 Alpha 16，已通过隔离安装和无凭据启动检查。需要可重复安装时，请使用上方的精确版本。其他 DSH 版本和 Desktop 请先查完整版本表和安装说明。[安装与升级](../INSTALL.md) · [Alpha 16 发布与晋升记录](release-notes/0.2.0-alpha.16.md)
+在这个精确的 DSH 版本上，`dsh-codex-connect@latest` 解析为 Alpha 28，已通过隔离安装和无凭据运行检查。这仍是 Alpha，并非原生 Desktop 或真实账户验收。需要可重复安装时，请使用上方的精确版本；其他 DSH 版本请先查完整版本表。[安装与升级](../INSTALL.md) · [Alpha 28 发布与晋升记录](release-notes/0.2.0-alpha.28.md)
 
 将 `web` 替换为现有 profile 名，启动 Harness 时也使用同一个 profile。从 DSH 源码目录执行时，请在命令前加 `pnpm`。
 
