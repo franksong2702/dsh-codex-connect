@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "checkedAt": "2026-12-14",
-  "latestDshVersion": "0.3.0-rc.2",
+  "checkedAt": "2026-12-29",
+  "latestDshVersion": "0.4.0-rc.1",
   "pluginVersions": [
     {
       "version": "0.1.0-alpha.4.14",
@@ -587,6 +587,12 @@
       "version": "0.2.0-alpha.21",
       "verifiedDshVersions": [
         "0.3.0-rc.2"
+      ]
+    },
+    {
+      "version": "0.2.0-alpha.28",
+      "verifiedDshVersions": [
+        "0.4.0-rc.1"
       ]
     }
   ]
