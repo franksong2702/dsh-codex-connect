@@ -8,21 +8,21 @@ English | [中文](docs/README.zh.md)
 
 ### 1. Install
 
-Run `dsh --version` first. For DSH `0.2.2-rc.5`, install into your Web profile:
+Run `dsh --version` first. For DSH `0.4.0-rc.1`, install into your Web profile:
 
 ```sh
-dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.16
+dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.28
 dsh web
 ```
 
 | Requirement | Verified default pairing |
 | --- | --- |
-| DeepSeek Harness | `0.2.2-rc.5` (DSH npm `latest` on 2026-12-12, with a consistent host package set) |
-| Codex Connect | `0.2.0-alpha.16` (npm `latest` on 2026-12-12) |
-| Node.js | `>=24.9.0 for this host` |
+| DeepSeek Harness | `0.4.0-rc.1` (DSH npm `latest` on 2026-12-29, with a consistent host package set) |
+| Codex Connect | `0.2.0-alpha.28` (npm `latest` and `alpha` on 2026-12-29) |
+| Node.js | `^24.22.3 \|\| >=26.13.1` |
 | Account | ChatGPT OAuth with access to the selected Codex model |
 
-On this exact DSH version, `dsh-codex-connect@latest` resolved to Alpha 16 and passed isolated installation and keyless startup checks. For reproducible installs, use the exact version above. Check the full table before installing on another DSH version or in Desktop. [Installation and upgrades](INSTALL.md) · [Alpha 16 release and promotion record](docs/release-notes/0.2.0-alpha.16.md)
+On this exact DSH version, `dsh-codex-connect@latest` resolved to Alpha 28 and passed isolated installation and keyless runtime checks. This is an Alpha, not native Desktop or real-account acceptance. For reproducible installs, use the exact version above; on another DSH version, check the full table. [Installation and upgrades](INSTALL.md) · [Alpha 28 release and promotion record](docs/release-notes/0.2.0-alpha.28.md)
 
 Replace `web` with your existing profile name and start Harness with that same profile. From a DSH source checkout, prefix the commands with `pnpm`.
 
