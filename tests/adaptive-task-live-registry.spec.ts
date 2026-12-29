@@ -109,3 +109,22 @@ it('still refuses when an agent that retained Task state ends during the first r
   expect(f.calls()).toBe(0)
   expect(lastTurn(f)).toMatchObject(refused('TASK_HOST_OWNERSHIP_UNVERIFIED'))
 })
+
+it.each(['host', 'separate'])('refuses a %s session when an unread agent becomes visible right after the last registry read', async kind => {
+  const f = await unverifiedHost()
+  await start(f, 'neighbour')
+  const late = (await startRetained(f, 'visible-after-reads')).agent
+  if (kind === 'separate') {
+    const get = f.ctx.sessions.get.bind(f.ctx.sessions)
+    vi.spyOn(f.ctx.sessions, 'get').mockImplementation(id => id === f.agent.id ? undefined : get(id))
+  }
+  const list = f.ctx.agents.list.bind(f.ctx.agents)
+  let lastRead = false, visible = false
+  duringRead('neighbour', async () => { lastRead = true })
+  vi.spyOn(f.ctx.agents, 'list').mockImplementation(() => {
+    if (lastRead) queueMicrotask(() => { visible = true })
+    return visible ? list() : list().filter(agent => agent !== late)
+  })
+  await expect(f.ctx.agents.withInitiator(f.agent, () => f.runtime().reserveAuxiliary())).rejects.toThrow('TASK_CHILD_BINDING_MISMATCH')
+  expect(visible).toBe(true)
+})

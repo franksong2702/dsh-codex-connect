@@ -121,6 +121,10 @@ export class AdaptiveTaskControlRuntime {
     }
     return read
   }
+  /** Refuse an agent that became visible after the last registry read; call this last, without awaiting afterwards. */
+  private assertNoUnreadAgent(read: ReadonlySet<Agent>): void {
+    if (this.agents.list().some(candidate => !read.has(candidate))) taskFailure('TASK_CHILD_BINDING_MISMATCH')
+  }
   /** Decline Task authority unless the relevant journals and live registry still describe ordinary work. */
   private async ordinaryWithoutVerifiedOwnership(agent: Agent, ancestry: readonly string[], error: unknown): Promise<false> {
     const related = new Set([agent.id, ...ancestry])
@@ -131,10 +135,11 @@ export class AdaptiveTaskControlRuntime {
       const session = this.sessions.get(SessionId(id))
       if (doc !== undefined || (session !== undefined && hasTaskMarker(session))) throw error
     }
-    await this.readLiveAgents(live, (_candidate, state) => { if (state?.version === 2) throw error })
+    const read = await this.readLiveAgents(live, (_candidate, state) => { if (state?.version === 2) throw error })
     // Unrelated agents may come and go; this agent and its ancestors may not change.
     if (relatedAgents().some((candidate, index) => candidate !== before[index])) taskFailure('TASK_CHILD_BINDING_MISMATCH')
     if (JSON.stringify(taskDurableAncestors(this.ctx, agent)) !== JSON.stringify(ancestry)) taskFailure('TASK_CHILD_BINDING_MISMATCH')
+    this.assertNoUnreadAgent(read)
     return false
   }
   /** Both durable ancestry and actual live ownership route descendants to the rejecting executor. */
@@ -162,6 +167,7 @@ export class AdaptiveTaskControlRuntime {
         || hasTaskMarker(session) || (sourceSession !== undefined && hasTaskMarker(sourceSession))) {
         taskFailure('TASK_LIVE_ROOT_REQUIRED')
       }
+      this.assertNoUnreadAgent(read)
       return false
     }
     if (!legacyOwnership) {
