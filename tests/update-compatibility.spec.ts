@@ -64,7 +64,7 @@ describe('Codex Connect verified DSH compatibility', () => {
   it('keeps the committed public catalog valid', async () => {
     const contents = await readFile(new URL('../verified-compatibility.json', import.meta.url), 'utf8')
     expect(parseOpenAICodexVerifiedCompatibility(JSON.parse(contents) as unknown)).toMatchObject({
-      latestDshVersion: '0.3.0-rc.2',
+      latestDshVersion: '0.4.0-rc.1',
       pluginVersions: [...catalog.pluginVersions, {
         version: '0.2.0-alpha.10',
         verifiedDshVersions: ['0.1.7-rc.1', '0.1.7-rc.2', '0.2.0-rc.1', '0.2.0-rc.2',
@@ -116,6 +116,9 @@ describe('Codex Connect verified DSH compatibility', () => {
       }, {
         version: '0.2.0-alpha.21',
         verifiedDshVersions: ['0.3.0-rc.2'],
+      }, {
+        version: '0.2.0-alpha.28',
+        verifiedDshVersions: ['0.4.0-rc.1'],
       }],
     })
   })
