@@ -8,6 +8,8 @@ English | [中文](docs/README.zh.md)
 
 ### 1. Install
 
+**Compatibility notice (2026-12-30):** DSH npm `latest` has moved to `0.4.0-rc.2`. The published Alpha 28 below is verified for rc.1, not rc.2. Until a compatible release is published and verified, keep the exact verified pair; do not upgrade either component blindly with `latest`.
+
 Run `dsh --version` first. For DSH `0.4.0-rc.1`, install into your Web profile:
 
 ```sh
