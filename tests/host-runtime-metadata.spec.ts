@@ -90,6 +90,7 @@ describe('public Host installation fact', () => {
       '0.4.0-alpha.2': '^24.22.3 || >=26.13.1',
       '0.4.0-alpha.3': '^24.22.3 || >=26.13.1',
       '0.4.0-rc.1': '^24.22.3 || >=26.13.1',
+      '0.4.0-rc.2': '^24.22.3 || >=26.13.1',
     }
     const nodeRange = requirements[version] ?? SUPPORTED_NODE_RANGE
     const status = semver.satisfies(process.version, nodeRange) ? 'compatible' : 'incompatible'
