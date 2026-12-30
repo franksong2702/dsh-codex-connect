@@ -65,11 +65,11 @@ it('selects recovery only for the exact recovery contract candidates', () => {
 
 it('requires all rc2 ownership and separate-session cases in addition to prior recovery cases', () => {
   expect(RECOVERY_CASES).toHaveLength(25)
-  expect(RC2_RECOVERY_CASES).toHaveLength(18)
-  expect(inspectRecoveryReport(report('0.2.2-rc.2'), '0.2.2-rc.2').tests).toBe(44)
+  expect(RC2_RECOVERY_CASES).toHaveLength(21)
+  expect(inspectRecoveryReport(report('0.2.2-rc.2'), '0.2.2-rc.2').tests).toBe(47)
   expect(inspectRecoveryReport(report('0.2.2-rc.1'), '0.2.2-rc.1').tests).toBe(26)
   expect(() => inspectRecoveryReport(report(), '0.2.2-rc.2')).toThrow()
-  expect(inspectRecoveryReport(report('0.2.2-rc.3'), '0.2.2-rc.3').tests).toBe(44)
+  expect(inspectRecoveryReport(report('0.2.2-rc.3'), '0.2.2-rc.3').tests).toBe(47)
   expect(() => inspectRecoveryReport(report('0.2.2-rc.1'), '0.2.2-rc.3')).toThrow()
   expect(() => recoveryCases('0.2.2-rc.6')).toThrow()
   expect(() => recoveryRuntimePackages('0.2.2-rc.6')).toThrow()
