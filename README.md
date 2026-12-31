@@ -8,7 +8,7 @@ English | [中文](docs/README.zh.md)
 
 ### 1. Install
 
-**Check your version (2026-12-31):** Pin Alpha 29 for DSH `0.4.0-rc.2`. `dsh-codex-connect@latest` still installs Alpha 28 for DSH `0.4.0-rc.1`.
+**Check your version (2026-12-31):** `dsh-codex-connect@latest` installs Alpha 29 for DSH `0.4.0-rc.2`. For DSH `0.4.0-rc.1`, pin Alpha 28 instead.
 
 Run `dsh --version` first. For DSH `0.4.0-rc.2`, install into your Web profile:
 
@@ -20,11 +20,11 @@ dsh web
 | Requirement | Verified pairing |
 | --- | --- |
 | DeepSeek Harness | `0.4.0-rc.2` (DSH npm `latest` on 2026-12-31, with a consistent host package set) |
-| Codex Connect | `0.2.0-alpha.29` (npm `alpha` on 2026-12-31) |
+| Codex Connect | `0.2.0-alpha.29` (npm `latest` and `alpha` on 2026-12-31) |
 | Node.js | `^24.22.3 \|\| >=26.13.1` |
 | Account | ChatGPT OAuth with access to the selected Codex model |
 
-The published Alpha 29 archive passed isolated installation and keyless runtime checks on stock DSH Web. Native Desktop and real accounts were not tested. For other hosts, see [installation and upgrades](INSTALL.md). [Alpha 29 verification record](docs/release-notes/0.2.0-alpha.29.md)
+Both the exact Alpha 29 archive and the default install passed isolated installation and keyless runtime checks on stock DSH Web. Native Desktop and real accounts were not tested. For other hosts, see [installation and upgrades](INSTALL.md). [Alpha 29 verification record](docs/release-notes/0.2.0-alpha.29.md)
 
 Replace `web` with your existing profile name and start Harness with that same profile. From a DSH source checkout, prefix the commands with `pnpm`.
 

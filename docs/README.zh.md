@@ -8,7 +8,7 @@
 
 ### 1. 安装
 
-**先核对版本（2026-12-31）：** DSH `0.4.0-rc.2` 请指定 Alpha 29。`dsh-codex-connect@latest` 安装的仍是 Alpha 28，对应 DSH `0.4.0-rc.1`。
+**先核对版本（2026-12-31）：** `dsh-codex-connect@latest` 默认安装 Alpha 29，适用于 DSH `0.4.0-rc.2`。如果仍在用 DSH `0.4.0-rc.1`，请指定 Alpha 28。
 
 先运行 `dsh --version`。如果版本是 DSH `0.4.0-rc.2`，可以装入 Web profile：
 
@@ -20,11 +20,11 @@ dsh web
 | 要求 | 已验证组合 |
 | --- | --- |
 | DeepSeek Harness | `0.4.0-rc.2`（2026-12-31 的 DSH npm `latest`，宿主包版本须一致） |
-| Codex Connect | `0.2.0-alpha.29`（2026-12-31 的 npm `alpha`） |
+| Codex Connect | `0.2.0-alpha.29`（2026-12-31 的 npm `latest` 和 `alpha`） |
 | Node.js | `^24.22.3 \|\| >=26.13.1` |
 | 账户 | 支持所选 Codex 模型的 ChatGPT OAuth 账户 |
 
-已用公开的 Alpha 29 安装包在隔离的 DSH Web 环境验证安装和无凭据运行，未测试原生 Desktop 或真实账号。其他宿主版本请查[安装与升级](../INSTALL.md)。[Alpha 29 发布记录](release-notes/0.2.0-alpha.29.md)
+Alpha 29 的指定版本安装和默认安装均已在隔离的 DSH Web 环境通过无凭据运行检查，未测试原生 Desktop 或真实账号。其他宿主版本请查[安装与升级](../INSTALL.md)。[Alpha 29 发布记录](release-notes/0.2.0-alpha.29.md)
 
 将 `web` 替换为现有 profile 名，启动 Harness 时也使用同一个 profile。从 DSH 源码目录执行时，请在命令前加 `pnpm`。
 
