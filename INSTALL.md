@@ -12,9 +12,9 @@ The published Alpha 13 pairings on exact DSH `0.2.2-alpha.3` and `0.2.2-rc.1` re
 
 **Historical Alpha 10:** `0.2.0-alpha.10` adds only exact DSH `0.2.1-rc.3`, retaining the eleven previous pairings. Alpha 9 is not an rc.3 pairing. Public npm version/alpha, archive integrity and exact Git tag/prerelease have been independently verified; see the [publication record](#020-alpha10-verified-publication). The rc.3 upstream Git-source mapping remains unverified. Keyless checks do not establish real-account or Desktop acceptance.
 
-**Compatibility notice (2026-12-30):** DSH npm `latest` is now `0.4.0-rc.2`; the published Alpha 28 is not compatible with that exact host. The verified historical default pair below is for rc.1. Use exact versions until the new package is published and verified.
+**DSH 0.4.0-rc.2 (2026-12-31):** Use [Alpha 29](#dsh-040-rc2). The plugin's npm `alpha` is Alpha 29, but `latest` is still Alpha 28. Pin the exact version for your installed host.
 
-The verified default pair is Codex Connect `0.2.0-alpha.28` with DSH `0.4.0-rc.1` (Node `^24.22.3 || >=26.13.1`, Cordis `~4.3.0`). On 2026-12-29, npm `latest` was promoted to Alpha 28, leaving `alpha` unchanged; the stock Web CLI default installation and keyless runtime passed. [Verification and promotion record](docs/release-notes/0.2.0-alpha.28.md). The former default pairing of Alpha 16 with DSH `0.2.2-rc.5` remains recorded; use that exact version for that host. For GPT-6.3-Astra, use the optional [Alpha 19 prerelease](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.19), verified for text chat on DSH Web `0.2.2-rc.3`. The separate official Desktop `0.2.3-alpha.3` acceptance applies to [Alpha 18](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.18), not Alpha 19. The table lists verified pairs for published packages, including older hosts. For a new source build, use the support window in [the migration guide](MIGRATION.md#dsh-support-window).
+The previous verified default pair is Codex Connect `0.2.0-alpha.28` with DSH `0.4.0-rc.1` (Node `^24.22.3 || >=26.13.1`, Cordis `~4.3.0`). On 2026-12-29, npm `latest` was promoted to Alpha 28, leaving `alpha` unchanged; the stock Web CLI default installation and keyless runtime passed. [Verification and promotion record](docs/release-notes/0.2.0-alpha.28.md). The former default pairing of Alpha 16 with DSH `0.2.2-rc.5` remains recorded; use that exact version for that host. For GPT-6.3-Astra, use the optional [Alpha 19 prerelease](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.19), verified for text chat on DSH Web `0.2.2-rc.3`. The separate official Desktop `0.2.3-alpha.3` acceptance applies to [Alpha 18](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.18), not Alpha 19. The table lists verified pairs for published packages, including older hosts. For a new source build, use the support window in [the migration guide](MIGRATION.md#dsh-support-window).
 
 The exact DSH `0.2.1-alpha.1` adaptation is published in `0.2.0-alpha.2`. The earlier `0.2.0-alpha.1` artifact remains unchanged and rejects this host. See the [release notes](docs/release-notes/0.2.0-alpha.2.md) for scope and verification limits; keyless compatibility does not establish live-account acceptance.
 
@@ -70,6 +70,7 @@ Check `dsh --version` before changing the requested profile. Use `dsh --help` to
 | `0.2.3-alpha.3` | `0.2.0-alpha.18` |
 | `0.3.0-rc.2` | `0.2.0-alpha.21` |
 | `0.4.0-rc.1` | `0.2.0-alpha.28` |
+| `0.4.0-rc.2` | `0.2.0-alpha.29` |
 
 If your exact DSH version is unknown or not listed, preserve the installed host, report that the combination is unverified, and verify it before making installation changes. A missing record does not prove incompatibility, and the catalog's latest verified DSH version is not the latest upstream release. Do not recommend upgrading or downgrading DSH merely to match a row. Investigate any specific failure and seek verification of the installed combination. Do not blindly install `dsh-codex-connect@alpha`: `alpha` is a moving tag, not a compatibility guarantee. Do not infer support for newer DSH versions from these rows.
 
@@ -267,6 +268,16 @@ Alpha 4.33 omits the `modelErrors` profile field required by RC model packages, 
    Alpha 4.25 offers the same account actions in **Settings → Models → Openai-Codex**, plus a shared **More settings** dialog for model visibility, proxy, search, image, context-budget, and Auto-review controls. The original Plugin settings entry remains available; neither entry automatically starts login or changes model/search defaults.
 
    When signed out, select **Authorize**. When signed in, use **Sign out** or **View quota**; use **More settings** for plugin options. If authorization is abandoned, use **Reopen authorization** or **Cancel sign-in** and retry; cancellation does not delete an existing account. Pending authorization expires after 10 minutes by default (`oauthTimeoutMs` in plugin configuration, applied on load).
+
+### DSH 0.4.0-rc.2
+
+Check `dsh --version` first. For stock DSH Web `0.4.0-rc.2`, use Node `^24.22.3 || >=26.13.1`, Cordis `~4.3.0`, and the exact [Alpha 29](docs/release-notes/0.2.0-alpha.29.md) version:
+
+```sh
+dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.29
+```
+
+The published archive passed isolated Web checks, not native Desktop or real-account acceptance. Do not use the plugin's `latest` tag on this host while it points to Alpha 28.
 
 ### DSH 0.4.0-rc.1
 
