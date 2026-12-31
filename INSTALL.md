@@ -12,7 +12,7 @@ The published Alpha 13 pairings on exact DSH `0.2.2-alpha.3` and `0.2.2-rc.1` re
 
 **Historical Alpha 10:** `0.2.0-alpha.10` adds only exact DSH `0.2.1-rc.3`, retaining the eleven previous pairings. Alpha 9 is not an rc.3 pairing. Public npm version/alpha, archive integrity and exact Git tag/prerelease have been independently verified; see the [publication record](#020-alpha10-verified-publication). The rc.3 upstream Git-source mapping remains unverified. Keyless checks do not establish real-account or Desktop acceptance.
 
-**DSH 0.4.0-rc.2 (2026-12-31):** Use [Alpha 29](#dsh-040-rc2). The plugin's npm `alpha` is Alpha 29, but `latest` is still Alpha 28. Pin the exact version for your installed host.
+**DSH 0.4.0-rc.2 (2026-12-31):** Use [Alpha 29](#dsh-040-rc2). Both npm `latest` and `alpha` point to Alpha 29. Pin the exact version for your installed host.
 
 The previous verified default pair is Codex Connect `0.2.0-alpha.28` with DSH `0.4.0-rc.1` (Node `^24.22.3 || >=26.13.1`, Cordis `~4.3.0`). On 2026-12-29, npm `latest` was promoted to Alpha 28, leaving `alpha` unchanged; the stock Web CLI default installation and keyless runtime passed. [Verification and promotion record](docs/release-notes/0.2.0-alpha.28.md). The former default pairing of Alpha 16 with DSH `0.2.2-rc.5` remains recorded; use that exact version for that host. For GPT-6.3-Astra, use the optional [Alpha 19 prerelease](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.19), verified for text chat on DSH Web `0.2.2-rc.3`. The separate official Desktop `0.2.3-alpha.3` acceptance applies to [Alpha 18](https://github.com/franksong2702/dsh-codex-connect/releases/tag/v0.2.0-alpha.18), not Alpha 19. The table lists verified pairs for published packages, including older hosts. For a new source build, use the support window in [the migration guide](MIGRATION.md#dsh-support-window).
 
@@ -277,7 +277,7 @@ Check `dsh --version` first. For stock DSH Web `0.4.0-rc.2`, use Node `^24.22.3 
 dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.29
 ```
 
-The published archive passed isolated Web checks, not native Desktop or real-account acceptance. Do not use the plugin's `latest` tag on this host while it points to Alpha 28.
+The published archive and `dsh-codex-connect@latest` both passed isolated Web installation and keyless runtime checks on this exact host. This does not establish native Desktop or real-account acceptance.
 
 ### DSH 0.4.0-rc.1
 
@@ -294,7 +294,7 @@ For an installed official macOS Desktop app that reports this exact version, ful
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-codex-connect@0.2.0-alpha.28 --ignore-scripts
 ```
 
-The exact public archive and `@latest` passed keyless isolated Web installation on macOS arm64; no real-account or native Desktop test was run. Preserve older profiles and use the appropriate exact pair for any other host.
+On 2026-12-29, both the exact Alpha 28 archive and the then-current `@latest` passed keyless isolated Web installation on macOS arm64; no real-account or native Desktop test was run. Preserve older profiles and use the appropriate exact pair for any other host.
 
 ### DSH 0.3.0-rc.2
 
