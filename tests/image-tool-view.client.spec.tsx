@@ -192,6 +192,17 @@ describe('Codex image Tool view', () => {
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:session-image')
   })
 
+  it('reads a preview through its complete image reference', async () => {
+    vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:reference'), revokeObjectURL: vi.fn() })
+    const readAttachment = vi.fn(async (ref: ImageAttachmentRef) => ({ ok: true as const, value: { attachment: ref, data: new Uint8Array([1, 2, 3]) } }))
+    const referenceSessions = { binding: vi.fn(() => ({ session: { readAttachment } })) } as unknown as ISessions
+    render(<CodexImageToolView {...standard} t={t} sessions={referenceSessions} block={{
+      kind: 'tool-result', seq: 2, time: 2, callId: 'call-1', call: null, callTime: 1, content: [], isError: false, subCalls: [],
+      meta: { kind: 'codex-connect-images', schemaVersion: 1, prompt: 'draw a pixel', images: [{ original, preview: image }] },
+    }} />)
+    await waitFor(() => expect(readAttachment).toHaveBeenCalledWith(image))
+  })
+
   it('downloads exact originals through the session-owned route and labels the normalized preview', async () => {
     const createObjectURL = vi.fn()
       .mockReturnValueOnce('blob:preview-image')
