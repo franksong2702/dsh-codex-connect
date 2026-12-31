@@ -8,7 +8,7 @@ English | [中文](docs/README.zh.md)
 
 ### 1. Install
 
-**Check your version (2026-12-31):** Pin Alpha 29 for DSH `0.4.0-rc.2`. The plugin’s npm `latest` is still Alpha 28 for DSH `0.4.0-rc.1`.
+**Check your version (2026-12-31):** Pin Alpha 29 for DSH `0.4.0-rc.2`. `dsh-codex-connect@latest` still installs Alpha 28 for DSH `0.4.0-rc.1`.
 
 Run `dsh --version` first. For DSH `0.4.0-rc.2`, install into your Web profile:
 

@@ -8,7 +8,7 @@
 
 ### 1. 安装
 
-**先核对版本（2026-12-31）：** DSH `0.4.0-rc.2` 请指定 Alpha 29。插件的 npm `latest` 仍为 Alpha 28，对应 DSH `0.4.0-rc.1`。
+**先核对版本（2026-12-31）：** DSH `0.4.0-rc.2` 请指定 Alpha 29。`dsh-codex-connect@latest` 安装的仍是 Alpha 28，对应 DSH `0.4.0-rc.1`。
 
 先运行 `dsh --version`。如果版本是 DSH `0.4.0-rc.2`，可以装入 Web profile：
 
