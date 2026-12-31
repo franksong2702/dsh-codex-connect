@@ -124,7 +124,7 @@ describe('installation version guidance', () => {
     expect(shellBlocks).toContain(`dsh plugin --profile web add dsh-codex-connect@${plugin}`)
   })
 
-  it('shows the verified default installation before release history in both languages', async () => {
+  it('shows the exact verified installation before release history in both languages', async () => {
     const [english, chinese] = await Promise.all([
       readFile(new URL('../README.md', import.meta.url), 'utf8'),
       readFile(new URL('../docs/README.zh.md', import.meta.url), 'utf8'),
@@ -132,10 +132,12 @@ describe('installation version guidance', () => {
     for (const guide of [english, chinese]) {
       const quickStart = guide.slice(0, guide.indexOf('### 2.'))
       const versionCheck = quickStart.indexOf('dsh --version')
-      const command = quickStart.indexOf('dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.28')
+      const command = quickStart.indexOf('dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.29')
       expect(versionCheck).toBeGreaterThan(0)
       expect(command).toBeGreaterThan(versionCheck)
+      expect(quickStart).toContain('`0.4.0-rc.2`')
       expect(quickStart).toContain('`0.4.0-rc.1`')
+      expect(quickStart).toContain('Alpha 28')
       expect(quickStart).toContain('`dsh-codex-connect@0.2.0-alpha.19`')
       expect(quickStart).toContain('`0.2.2-rc.3`')
       expect(quickStart).toContain('`0.2.3-alpha.3`')
@@ -149,8 +151,10 @@ describe('installation version guidance', () => {
     expect(chinese).toContain('**Luna Reserve 已移除。**')
     expect(chinese).toContain('旧 `enableReserveFallback` 开关会被忽略')
     expect(chinese).toContain('不读取、迁移或删除')
-    expect(install).toContain('The verified default pair is Codex Connect `0.2.0-alpha.28` with DSH `0.4.0-rc.1`')
+    expect(install).toContain('The previous verified default pair is Codex Connect `0.2.0-alpha.28` with DSH `0.4.0-rc.1`')
     expect(install).toContain('| `0.2.2-rc.5` | `0.2.0-alpha.16` |')
+    expect(install).toContain('| `0.4.0-rc.2` | `0.2.0-alpha.29` |')
+    expect(shellBlocks).toContain('dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.29')
     expect(install).toContain('| `0.4.0-rc.1` | `0.2.0-alpha.28` |')
     expect(shellBlocks).toContain('dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.28')
     expect(install).toContain('Stock rc.1 keeps Task controls paused')

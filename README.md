@@ -8,23 +8,23 @@ English | [中文](docs/README.zh.md)
 
 ### 1. Install
 
-**Compatibility notice (2026-12-30):** DSH npm `latest` has moved to `0.4.0-rc.2`. The published Alpha 28 below is verified for rc.1, not rc.2. Until a compatible release is published and verified, keep the exact verified pair; do not upgrade either component blindly with `latest`.
+**Check your version (2026-12-31):** Pin Alpha 29 for DSH `0.4.0-rc.2`. `dsh-codex-connect@latest` still installs Alpha 28 for DSH `0.4.0-rc.1`.
 
-Run `dsh --version` first. For DSH `0.4.0-rc.1`, install into your Web profile:
+Run `dsh --version` first. For DSH `0.4.0-rc.2`, install into your Web profile:
 
 ```sh
-dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.28
+dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.29
 dsh web
 ```
 
-| Requirement | Verified default pairing |
+| Requirement | Verified pairing |
 | --- | --- |
-| DeepSeek Harness | `0.4.0-rc.1` (DSH npm `latest` on 2026-12-29, with a consistent host package set) |
-| Codex Connect | `0.2.0-alpha.28` (npm `latest` and `alpha` on 2026-12-29) |
+| DeepSeek Harness | `0.4.0-rc.2` (DSH npm `latest` on 2026-12-31, with a consistent host package set) |
+| Codex Connect | `0.2.0-alpha.29` (npm `alpha` on 2026-12-31) |
 | Node.js | `^24.22.3 \|\| >=26.13.1` |
 | Account | ChatGPT OAuth with access to the selected Codex model |
 
-On this exact DSH version, `dsh-codex-connect@latest` resolved to Alpha 28 and passed isolated installation and keyless runtime checks. This is an Alpha, not native Desktop or real-account acceptance. For reproducible installs, use the exact version above; on another DSH version, check the full table. [Installation and upgrades](INSTALL.md) · [Alpha 28 release and promotion record](docs/release-notes/0.2.0-alpha.28.md)
+The published Alpha 29 archive passed isolated installation and keyless runtime checks on stock DSH Web. Native Desktop and real accounts were not tested. For other hosts, see [installation and upgrades](INSTALL.md). [Alpha 29 verification record](docs/release-notes/0.2.0-alpha.29.md)
 
 Replace `web` with your existing profile name and start Harness with that same profile. From a DSH source checkout, prefix the commands with `pnpm`.
 

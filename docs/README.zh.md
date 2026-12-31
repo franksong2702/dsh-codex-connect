@@ -8,23 +8,23 @@
 
 ### 1. 安装
 
-**兼容性提醒（2026-12-30）：** DSH npm `latest` 已更新为 `0.4.0-rc.2`。下方已发布的 Alpha 28 仅验证过 rc.1，尚不支持 rc.2。在兼容版本发布并验证之前，请保留精确的已验证组合，不要直接使用 `latest` 升级。
+**先核对版本（2026-12-31）：** DSH `0.4.0-rc.2` 请指定 Alpha 29。`dsh-codex-connect@latest` 安装的仍是 Alpha 28，对应 DSH `0.4.0-rc.1`。
 
-先运行 `dsh --version`。如果版本是 DSH `0.4.0-rc.1`，可以装入 Web profile：
+先运行 `dsh --version`。如果版本是 DSH `0.4.0-rc.2`，可以装入 Web profile：
 
 ```sh
-dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.28
+dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.29
 dsh web
 ```
 
-| 要求 | 已验证的默认组合 |
+| 要求 | 已验证组合 |
 | --- | --- |
-| DeepSeek Harness | `0.4.0-rc.1`（2026-12-29 的 DSH npm `latest`，宿主包版本须一致） |
-| Codex Connect | `0.2.0-alpha.28`（2026-12-29 的 npm `latest` 与 `alpha`） |
+| DeepSeek Harness | `0.4.0-rc.2`（2026-12-31 的 DSH npm `latest`，宿主包版本须一致） |
+| Codex Connect | `0.2.0-alpha.29`（2026-12-31 的 npm `alpha`） |
 | Node.js | `^24.22.3 \|\| >=26.13.1` |
 | 账户 | 支持所选 Codex 模型的 ChatGPT OAuth 账户 |
 
-在这个精确的 DSH 版本上，`dsh-codex-connect@latest` 解析为 Alpha 28，已通过隔离安装和无凭据运行检查。这仍是 Alpha，并非原生 Desktop 或真实账户验收。需要可重复安装时，请使用上方的精确版本；其他 DSH 版本请先查完整版本表。[安装与升级](../INSTALL.md) · [Alpha 28 发布与晋升记录](release-notes/0.2.0-alpha.28.md)
+已用公开的 Alpha 29 安装包在隔离的 DSH Web 环境验证安装和无凭据运行，未测试原生 Desktop 或真实账号。其他宿主版本请查[安装与升级](../INSTALL.md)。[Alpha 29 发布记录](release-notes/0.2.0-alpha.29.md)
 
 将 `web` 替换为现有 profile 名，启动 Harness 时也使用同一个 profile。从 DSH 源码目录执行时，请在命令前加 `pnpm`。
 
