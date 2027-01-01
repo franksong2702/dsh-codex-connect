@@ -38,7 +38,7 @@ function show(block: unknown, language: 'en' | 'zh' = 'en') {
   const t = (key: OpenAICodexSettingsKey, params: Record<string, unknown> = {}) => Object.entries(params).reduce(
     (value, [name, replacement]) => value.replace(`{${name}}`, String(replacement)), strings[key])
   const sessions = { binding: () => ({ session: {
-    readAttachment: async (id: string) => ({ ok: true, value: { attachment: preview(id.endsWith('b') ? 'b' : 'a'), data: png } }),
+    readAttachment: async (ref: ImageAttachmentRef) => ({ ok: true, value: { attachment: preview(String(ref.attachmentId).endsWith('b') ? 'b' : 'a'), data: png } }),
     prompt: async (parts: Array<{ text: string }>) => {
       const text = parts[0]!.text; prompts.push(text)
       return pending === undefined ? { ok: true, value: { accepted: true } } : pending(text)
