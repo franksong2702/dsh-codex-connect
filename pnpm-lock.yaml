@@ -241,8 +241,8 @@ importers:
         specifier: ^10.10.0
         version: 10.14.0
       immer:
-        specifier: ^10.1.1
-        version: 10.2.0
+        specifier: ^11.2.26
+        version: 11.2.26
       jsdom:
         specifier: 29.1.1
         version: 29.1.1
@@ -314,7 +314,7 @@ importers:
         version: 4.1.12(@opentelemetry/api@1.9.0)(@types/node@22.20.1)(@vitest/browser-playwright@4.1.12)(jsdom@29.1.1)(vite@8.4.4(@types/node@22.20.1)(yaml@2.9.1))
       zustand:
         specifier: ~4.4.7
-        version: 4.4.7(@types/react@18.3.31)(immer@10.2.0)(react@18.3.1)
+        version: 4.4.7(@types/react@18.3.31)(immer@11.2.26)(react@18.3.1)
 
 packages:
 
@@ -2527,8 +2527,8 @@ packages:
     resolution: {integrity: sha512-brTTsvFRt5C1gGHtPst/281UjPD5t9fBqbgoMPlVWy11ZLTPfu7HxK4ZYqO9H7o/yC9rSTCI85EaQ4OoY12qYw==}
     engines: {node: '>= 4'}
 
-  immer@10.2.0:
-    resolution: {integrity: sha512-d/+XTN3zfODyjr89gM3mPq1WNX2B8pYsu7eORitdwyA2sBubnTl3laYlBk4sXY5FUa5qTZGBDPJICVbvqzjlbw==}
+  immer@11.2.26:
+    resolution: {integrity: sha512-NHZ1azJ8XTJY0eShnZuSFlvWY+jwtmpx1J69sXHssT9Fl9teTT1en/Majtd/2Ya6JlQwdlwBgKXECybMjgPdqw==}
 
   import-without-cache@0.4.1:
     resolution: {integrity: sha512-vXoV9PjKHEednCUu01e98TkImxy67e3BJXbTIOmIq4Hyzw3IAwYRcuPkfeTzJzwyyts4kjuA73x+pWJLc4f86A==}
@@ -5770,7 +5770,7 @@ snapshots:
 
   ignore@7.0.9: {}
 
-  immer@10.2.0: {}
+  immer@11.2.26: {}
 
   import-without-cache@0.4.1: {}
 
@@ -6891,12 +6891,12 @@ snapshots:
 
   zod@4.6.7: {}
 
-  zustand@4.4.7(@types/react@18.3.31)(immer@10.2.0)(react@18.3.1):
+  zustand@4.4.7(@types/react@18.3.31)(immer@11.2.26)(react@18.3.1):
     dependencies:
       use-sync-external-store: 1.2.0(react@18.3.1)
     optionalDependencies:
       '@types/react': 18.3.31
-      immer: 10.2.0
+      immer: 11.2.26
       react: 18.3.1
 
   zwitch@2.0.4: {}
