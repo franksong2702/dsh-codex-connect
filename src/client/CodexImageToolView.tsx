@@ -326,7 +326,14 @@ function useImageLoader(sessionId: string, sessions: ISessions) {
         const session = binding.session
         // DSH >= 0.2.2 resolves the complete image reference; the 0.1.7 dev typings still declare the removed attachment-id parameter.
         const readAttachment = session.readAttachment as unknown as (ref: ImageAttachmentRef) => ReturnType<typeof session.readAttachment>
-        const result = await readAttachment(attachment)
+        let result = await readAttachment.call(session, attachment)
+        // DSH 0.2.1 wraps this argument as attachmentId. Only its request schema
+        // rejection warrants trying the ID form, never a read or transport failure.
+        if (!result.ok && result.error?.code === 'gateway/input-invalid'
+          && result.error.details?.endpoint === 'session/attachment' && result.error.details.field === 'request'
+          && !disposed.current && activeSession.current === sessionId) {
+          result = await session.readAttachment(attachment.attachmentId)
+        }
         if (!result.ok || result.value.attachment.attachmentId !== attachment.attachmentId) throw new Error('Image attachment could not be read')
         const bytes = result.value.data.slice().buffer as ArrayBuffer
         blob = new Blob([bytes], { type: result.value.attachment.mediaType })

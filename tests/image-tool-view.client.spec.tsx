@@ -192,6 +192,85 @@ describe('Codex image Tool view', () => {
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:session-image')
   })
 
+  it('keeps the Session receiver and renders bytes returned by the host', async () => {
+    const createObjectURL = vi.fn(() => 'blob:host-preview')
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL: vi.fn() })
+    const send = vi.fn(async (input: { sessionId: string; attachment: ImageAttachmentRef }) => ({
+      ok: true as const, value: { attachment: input.attachment, data: new Uint8Array([1, 2, 3]) },
+    }))
+    class TestSession {
+      sessionId = 'session-1'
+      remote = { session: { attachment: send } }
+      async readAttachment(attachment: ImageAttachmentRef) {
+        return this.remote.session.attachment({ sessionId: this.sessionId, attachment })
+      }
+    }
+    const bound = { binding: () => ({ session: new TestSession() }) } as unknown as ISessions
+    render(<CodexImageToolView {...standard} t={t} sessions={bound} block={{
+      kind: 'tool-result', seq: 2, time: 2, callId: 'call-1', call: null, callTime: 1, content: [], isError: false, subCalls: [],
+      meta: { kind: 'codex-connect-images', schemaVersion: 1, prompt: 'draw a pixel', images: [{ original, preview: image }] },
+    }} />)
+    await waitFor(() => expect(send).toHaveBeenCalledWith({ sessionId: 'session-1', attachment: image }))
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalledOnce())
+  })
+
+  it('targets an ID-only DSH session after a matching attachment request schema rejection', async () => {
+    const createObjectURL = vi.fn(() => 'blob:legacy')
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL: vi.fn() })
+    const readAttachment = vi.fn(async (ref: unknown) => typeof ref === 'string'
+      ? { ok: true, value: { attachment: image, data: new Uint8Array([1, 2, 3]) } }
+      : { ok: false, error: { code: 'gateway/input-invalid', details: { endpoint: 'session/attachment', field: 'request' } } })
+    const session = { readAttachment }
+    const host = { binding: () => ({ session }) } as unknown as ISessions
+    render(<CodexImageToolView {...standard} t={t} sessions={host} block={originalBlock()} />)
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalledOnce())
+    expect(readAttachment.mock.calls).toEqual([[image], [image.attachmentId]])
+    expect(readAttachment.mock.contexts.every(receiver => receiver === session)).toBe(true)
+  })
+
+  it.each([
+    ['gateway/input-invalid', 'session/attachment', 'other'],
+    ['gateway/input-invalid', 'other', 'request'],
+    ['gateway/cancelled', 'session/attachment', 'request'],
+    ['gateway/internal', 'session/attachment', 'request'],
+    ['session/attachment-invalid', 'session/attachment', 'request'],
+    ['gateway/forbidden', 'session/attachment', 'request'],
+  ])('does not retry an attachment by ID on %s (%s, %s)', async (code, endpoint, field) => {
+    const readAttachment = vi.fn(async () => ({ ok: false, error: { code, details: { endpoint, field } } }))
+    const host = { binding: () => ({ session: { readAttachment } }) } as unknown as ISessions
+    render(<CodexImageToolView {...standard} t={t} sessions={host} block={originalBlock()} />)
+    await screen.findByRole('button', { name: en.loadFailed })
+    expect(readAttachment).toHaveBeenCalledOnce()
+  })
+
+  it('does not request a legacy preview after unmount', async () => {
+    let rejectSchema!: (result: unknown) => void
+    const pending = new Promise(resolve => { rejectSchema = resolve })
+    const readAttachment = vi.fn(() => pending)
+    const host = { binding: () => ({ session: { readAttachment } }) } as unknown as ISessions
+    const view = render(<CodexImageToolView {...standard} t={t} sessions={host} block={originalBlock()} />)
+    await waitFor(() => expect(readAttachment).toHaveBeenCalledOnce())
+    view.unmount()
+    await act(async () => {
+      rejectSchema({ ok: false, error: { code: 'gateway/input-invalid', details: { endpoint: 'session/attachment', field: 'request' } } })
+      await pending
+    })
+    expect(readAttachment).toHaveBeenCalledOnce()
+  })
+
+  it('rejects an ID-only response for a different attachment', async () => {
+    const createObjectURL = vi.fn(() => 'blob:wrong')
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL: vi.fn() })
+    const readAttachment = vi.fn()
+      .mockResolvedValueOnce({ ok: false, error: { code: 'gateway/input-invalid', details: { endpoint: 'session/attachment', field: 'request' } } })
+      .mockResolvedValueOnce({ ok: true, value: { attachment: { ...image, attachmentId: 'sha256:other' }, data: new Uint8Array([9]) } })
+    const host = { binding: () => ({ session: { readAttachment } }) } as unknown as ISessions
+    render(<CodexImageToolView {...standard} t={t} sessions={host} block={originalBlock()} />)
+    await screen.findByRole('button', { name: en.loadFailed })
+    expect(readAttachment.mock.calls).toEqual([[image], [image.attachmentId]])
+    expect(createObjectURL).not.toHaveBeenCalled()
+  })
+
   it('reads a preview through its complete image reference', async () => {
     vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:reference'), revokeObjectURL: vi.fn() })
     const readAttachment = vi.fn(async (ref: ImageAttachmentRef) => ({ ok: true as const, value: { attachment: ref, data: new Uint8Array([1, 2, 3]) } }))
