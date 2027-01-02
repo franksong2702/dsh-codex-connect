@@ -11,11 +11,12 @@ export interface MediaRequest {
   question: string
   start: number
   end?: number | undefined
-  fps: number
+  fps?: number | undefined
   signal: AbortSignal
 }
 
 const mime = new Map([['.wav', 'wav'], ['.mp3', 'mpeg'], ['.m4a', 'mp4'], ['.ogg', 'ogg']])
+class VideoBudgetError extends Error {}
 const invalid = 'Native Video Understanding did not return a complete verified window. Try a shorter segment.'
 
 function text(block: unknown): string {
@@ -40,11 +41,23 @@ export async function videoParts(video: Awaited<ReturnType<typeof hostedVideo>>,
   const { source_fps: rate, duration_seconds: duration, has_audio: audio } = meta
   if (content.length !== 1 || meta.source_ref !== ref || typeof duration !== 'number' || !Number.isFinite(duration)
     || typeof audio !== 'boolean' || typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) throw new Error(invalid)
-  const { start, fps } = req
-  const end = Math.min(req.end ?? 8, duration)
-  const expected = Math.ceil((end - start) * fps - 1e-8)
-  if (!(expected >= 1 && expected <= 60)) throw new Error(invalid)
-  const parts: MediaPart[] = [{ type: 'input_text', text: `Source duration ${duration}s. Source window [${start}, ${end}) seconds. ${audio ? 'Attached audio begins at the window start.' : 'No audio track.'}` }]
+  const { start } = req
+  const end = Math.min(req.end ?? duration, duration)
+  const span = end - start
+  if (!Number.isFinite(span) || start < 0 || span <= 0) throw new Error(invalid)
+  // Decide after metadata, without a separate upload. Never silently shorten a window or change an explicit rate.
+  const fps = req.fps ?? Math.min(3, Math.floor(60 / span))
+  if (span > 60 || span * fps > 60 + 1e-8) {
+    const remedy = span > 60
+      ? 'Use inspect_video_segment for shorter intervals.'
+      : 'Omit fps for automatic sampling or use inspect_video_segment.'
+    throw new VideoBudgetError(`Video uploaded but not analyzed: ${span}s exceeds the 60-frame sampling budget. ${remedy}`)
+  }
+  if (!Number.isInteger(fps) || fps < 1 || fps > 30) throw new Error(invalid)
+  const expected = Math.ceil(span * fps - 1e-8)
+  if (expected < 1 || expected > 60) throw new Error(invalid)
+  const coverage = start === 0 && end === duration ? 'Full duration sampled' : 'Segment sampled'
+  const parts: MediaPart[] = [{ type: 'input_text', text: `Source duration ${duration}s. Source window [${start}, ${end}) seconds. ${coverage} at ${fps} fps. ${audio ? 'Audio included for this window.' : 'No audio track.'}` }]
   const args = { source_ref: ref, start, end, fps, resolution: 240, modalities: audio ? ['frames', 'audio'] : ['frames'] }
   const seen = new Set<string>()
   let cursor: string | undefined
@@ -108,8 +121,9 @@ export async function analyzeMedia(
     const video = await hostedVideo(backend, auth)
     stage = 'media'
     parts = await videoParts(video, req)
-  } catch {
+  } catch (error) {
     req.signal.throwIfAborted()
+    if (error instanceof VideoBudgetError) throw error
     if (stage === 'discovery') throw new Error('Native Video Understanding is unavailable for this connector account. No file uploaded.')
     throw new Error(invalid)
   }

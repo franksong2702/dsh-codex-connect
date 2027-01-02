@@ -7,10 +7,12 @@ Sign in once through Codex Connect. Calls use the active subscription and consum
 | Tool | Example arguments | Scope |
 |---|---|---|
 | `read_audio` | `{"source":"tone.wav","question":"What sounds overlap?"}` | Whole WAV/MP3/M4A/OGG, ≤32 MiB. |
-| `read_video` | `{"source":"clip.mp4","question":"When do the colors change?"}` | First 8 seconds or less, default 3 fps. |
+| `read_video` | `{"source":"clip.mp4","question":"When do the colors change?"}` | Samples the full clip with its audio (up to 60 seconds). Omit fps for automatic sampling. |
 | `inspect_video_segment` | `{"source":"clip.mp4","start":1,"end":2,"fps":8,"question":"What can you see and hear?"}` | Seconds, start inclusive and end exclusive, default 12 fps. |
 
-Use a regular workspace file or attach a file in this conversation. For an attachment, use the exact saved read-only path supplied by DSH. The connector checks it against a user attachment in the active conversation and verifies the size and digest. Reattach if the original message is no longer available. URLs and symlinks are not supported. Video limits: MP4/WebM ≤128 MiB, integer 1–30 fps, at most 60 requested samples (duration × fps), requested short side 240 pixels. For `read_video`, the budget uses all 8 seconds before the duration is known. Use a shorter explicit segment for higher rates. The question is limited to 2,000 characters. The service may impose tighter limits.
+Use a regular workspace file or attach a file in this conversation. For an attachment, use the exact saved read-only path supplied by DSH. The connector checks it against a user attachment in the active conversation and verifies the size and digest. Reattach if the original message is no longer available. URLs and symlinks are not supported. Video limits: MP4/WebM ≤128 MiB, integer 1–30 fps, at most 60 requested samples (duration × fps), requested short side 240 pixels. `read_video` uses the duration returned after one approved upload. By default it samples at 3 fps through 20 seconds, 2 fps through 30 seconds, and 1 fps through 60 seconds. For example, a 15-second video yields 45 frames, with audio for the full interval if present. Sampling may miss brief events between frames. Use `inspect_video_segment` for closer inspection or clips longer than 60 seconds.
+
+An explicit frame rate is never silently reduced. If the clip cannot fit the sampling budget, the tool reports this after upload without sending a partial analysis to Astra. The result identifies the sampled interval, actual rate, count and audio coverage. Incomplete frame or audio windows fail verification. The question is limited to 2,000 characters. The service may impose tighter limits.
 
 ## Privacy and behavior
 

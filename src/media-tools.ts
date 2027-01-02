@@ -12,7 +12,7 @@ type Name = typeof names[number]
 type Analyze = (request: MediaRequest) => Promise<string>
 const descriptions: Record<Name, string> = {
   read_audio: 'Ask Astra about a recording, including non-speech sounds. Uploads the whole file to OpenAI. Every call requires explicit upload approval, even in Full Access.',
-  read_video: 'Ask Astra about video and sound in the first 8 seconds. Uploads the whole file to OpenAI. Every call requires explicit upload approval, even in Full Access.',
+  read_video: 'Sample an entire short video (up to 60 seconds) with its audio in Astra. Omit fps for automatic sampling. For longer clips use inspect_video_segment. Uploads the whole file to OpenAI. Every call requires explicit upload approval, even in Full Access.',
   inspect_video_segment: 'Inspect a timed interval with Astra. Uploads the entire video to OpenAI, not just the interval. Every call requires explicit upload approval, even in Full Access.',
 }
 
@@ -73,7 +73,7 @@ function mediaTool(ctx: Context, name: Name, analyze: Analyze, lifetime?: AbortS
     parameters: {
       source: { type: 'string', required: true, description: `Workspace path or exact saved read-only path of this session’s attachment. ${audio ? 'WAV/MP3/M4A/OGG, ≤32 MiB.' : 'MP4/WebM, ≤128 MiB.'}` },
       question: { type: 'string', required: true, description: 'Question sent to Astra (up to 2000 characters).' },
-      ...audio ? {} : { fps: { type: 'integer' as const, description: `Frames per second, 1–30; default ${segment ? 12 : 3}; max 60 frames.` } },
+      ...audio ? {} : { fps: { type: 'integer' as const, description: segment ? 'Frames per second, 1–30; default 12; max 60 frames.' : 'Optional exact rate, 1–30 fps. Omit for 3, 2 or 1 fps based on duration (max 60 frames).' } },
       ...segment ? {
         start: { type: 'number' as const, required: true, description: 'First second, inclusive.' },
         end: { type: 'number' as const, required: true, description: 'Last second, exclusive.' },
@@ -89,16 +89,18 @@ function mediaTool(ctx: Context, name: Name, analyze: Analyze, lifetime?: AbortS
       lifetime?.throwIfAborted()
       const question = args.question.trim()
       if (!question || question.length > 2000) throw new Error('Expected a question of 1–2000 characters')
-      const start = args.start ?? 0
-      const end = args.end ?? 8
-      const fps = args.fps ?? (segment ? 12 : 3)
-      if (!audio && (!Number.isInteger(fps) || fps < 1 || fps > 30 || !Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || (end - start) * fps > 60 + 1e-8)) {
+      const start = segment ? args.start : 0
+      const end = segment ? args.end : undefined
+      const fps = args.fps ?? (segment ? 12 : undefined)
+      if (start === undefined || !Number.isFinite(start) || start < 0
+        || (fps !== undefined && (!Number.isInteger(fps) || fps < 1 || fps > 30))
+        || (segment && (end === undefined || !Number.isFinite(end) || end <= start || fps === undefined || (end - start) * fps > 60 + 1e-8))) {
         throw new Error('Expected an increasing video interval, 1–30 fps and at most 60 frames')
       }
       const file = await loadMedia(ctx, exec, args.source, audio)
       exec.signal.throwIfAborted()
       lifetime?.throwIfAborted()
-      const analysis = await analyze({ ...file, kind: audio ? 'audio' : 'video', question, start, ...audio ? {} : { end }, fps, signal: exec.signal })
+      const analysis = await analyze({ ...file, kind: audio ? 'audio' : 'video', question, start, end, fps, signal: exec.signal })
       return { analysis }
     },
   })
