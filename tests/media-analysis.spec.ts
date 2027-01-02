@@ -19,6 +19,51 @@ function service(pages: unknown[][], extra: object = {}) {
 }
 
 describe('Native media windows', () => {
+  it.each([
+    [7.04, 3, 22], [15, 3, 45], [20, 3, 60], [20.01, 2, 41],
+    [30, 2, 60], [30.01, 1, 31], [60, 1, 60],
+  ])('samples through the end of a %ss clip within one upload', async (duration, fps, count) => {
+    const source = { duration_seconds: duration, has_audio: false }
+    const header = page({ window_seconds: [0, duration], frame_count: count, has_audio: false })
+    const frames = Array.from({ length: count }, (_, i) => frame(i / fps)).flat()
+    const video = service([[header, ...frames]], source)
+    const parts = await videoParts(video, { ...req, start: 0, end: undefined, fps: undefined })
+    expect(video.open).toHaveBeenCalledOnce()
+    expect(video.read).toHaveBeenCalledWith(expect.objectContaining({ start: 0, end: duration, fps, modalities: ['frames'] }))
+    expect(parts[0]).toMatchObject({ text: expect.stringContaining(`Full duration sampled at ${fps} fps. No audio track.`) })
+    expect(parts.filter(part => part.type === 'input_image')).toHaveLength(count)
+  })
+
+  it('includes the ending and the entire soundtrack across pages; rejects a missing ending', async () => {
+    const clip = { ...req, start: 0, end: undefined, fps: undefined }
+    const source = { duration_seconds: 15 }
+    const frames = Array.from({ length: 45 }, (_, i) => frame(i / 3))
+    const first = [page({ window_seconds: [0, 15], frame_count: 24, next_cursor: 'after-eight' }), ...frames.slice(0, 24).flat()]
+    const last = [page({ window_seconds: [0, 15], frame_count: 21 }), ...frames.slice(24).flat()]
+    const video = service([first, [...last, text('Audio [0s, 15s]'), sound[1]]], source)
+    const parts = await videoParts(video, clip)
+    expect(video.open).toHaveBeenCalledOnce()
+    expect(video.read).toHaveBeenLastCalledWith(expect.objectContaining({ end: 15, cursor: 'after-eight', fps: 3 }))
+    expect(parts[0]).toMatchObject({ text: expect.stringContaining('Audio included for this window.') })
+    expect(parts.at(-3)).toMatchObject({ text: `Frame at ${44 / 3} seconds.` })
+    expect(parts.at(-1)?.type).toBe('input_audio')
+    await expect(videoParts(service([first], source), clip)).rejects.toThrow()
+    await expect(videoParts(service([first, [...last, text('Audio [0s, 8s]'), sound[1]]], source), clip)).rejects.toThrow()
+    await expect(videoParts(service([[page({ window_seconds: [0, 8], frame_count: 24 }), ...frames.slice(0, 24).flat()]], source), clip)).rejects.toThrow()
+  })
+
+  it('honors an explicit rate and never turns a budget overflow into a partial review', async () => {
+    const clip = { ...req, start: 0, end: undefined, fps: 1 }
+    const video = service([[page({ window_seconds: [0, 2] }), ...frame(0), ...frame(1), text('Audio [0s, 2s]'), sound[1]]])
+    await videoParts(video, clip)
+    expect(video.read).toHaveBeenCalledWith(expect.objectContaining({ fps: 1 }))
+    for (const [duration, fps] of [[60.01, undefined], [21, 3]] as const) {
+      const over = service([], { duration_seconds: duration })
+      await expect(videoParts(over, { ...clip, fps })).rejects.toThrow('inspect_video_segment')
+      expect(over.read).not.toHaveBeenCalled()
+    }
+  })
+
   it('uses one upload for all pages and only sends verified inline content for inference', async () => {
     const video = service([[page({ frame_count: 1, next_cursor: 'more' }), ...frame(1)], [page({ frame_count: 1 }), ...frame(1.5), ...sound]])
     const parts = await videoParts(video, req)

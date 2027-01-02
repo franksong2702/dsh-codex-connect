@@ -99,8 +99,17 @@ it('issues bounded requests for the three tools with separate approvals', async 
   await execute('inspect_video_segment', { ...options, start: 1, end: 3, fps: 30 })
   expect(approve).toHaveBeenCalledTimes(3)
   expect(analyze).toHaveBeenNthCalledWith(1, expect.objectContaining({ kind: 'audio', extension: '.wav', start: 0 }))
-  expect(analyze).toHaveBeenNthCalledWith(2, expect.objectContaining({ kind: 'video', start: 0, end: 8, fps: 3 }))
+  expect(analyze).toHaveBeenNthCalledWith(2, expect.objectContaining({ kind: 'video', start: 0, end: undefined, fps: undefined }))
   expect(analyze).toHaveBeenNthCalledWith(3, expect.objectContaining({ start: 1, end: 3, fps: 30 }))
+})
+
+it('forwards explicit whole-video fps without inventing an eight-second interval', async () => {
+  await execute('read_video', { ...options, fps: 10 })
+  expect(analyze).toHaveBeenCalledWith(expect.objectContaining({ start: 0, end: undefined, fps: 10 }))
+  await execute('inspect_video_segment', { ...options, start: 9, end: 13 })
+  expect(analyze).toHaveBeenLastCalledWith(expect.objectContaining({ start: 9, end: 13, fps: 12 }))
+  for (const fps of [0, 31, 1.5]) expect((await execute('read_video', { ...options, fps })).isError).toBe(true)
+  expect(analyze).toHaveBeenCalledTimes(2)
 })
 
 it('blocks traversal, links, non-media, oversized files and invalid intervals', async () => {
